@@ -1,0 +1,6 @@
+{
+  "name": "exp. A3-C5 MARA Operator Workbench — B demo",
+  "description": "Local operator prototype for inspecting and gating the 15-chamber MARA workflow across Scout, MARA, and Résumé Factory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

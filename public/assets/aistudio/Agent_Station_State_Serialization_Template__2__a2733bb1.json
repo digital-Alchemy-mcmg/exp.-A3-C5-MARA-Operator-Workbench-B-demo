@@ -1,0 +1,265 @@
+{
+  "report_metadata": {
+    "report_type": "AGENT_STATION_STATE",
+    "schema_version": "1.0.0",
+    "report_id": null,
+    "date": null,
+    "time": null,
+    "timezone": null,
+    "timestamp_iso8601": null
+  },
+  "identity": {
+    "question": "Who are you?",
+    "agent_name": null,
+    "agent_id": null,
+    "platform": null,
+    "execution_environment": null,
+    "session_id": null,
+    "assigned_role": null
+  },
+  "mission": {
+    "question": "What are we doing?",
+    "project_name": null,
+    "project_id": null,
+    "overall_objective": null,
+    "intended_outcome": null,
+    "current_direction": null,
+    "governing_instructions": []
+  },
+  "assignment": {
+    "question": "What is your part of it?",
+    "responsibilities": [],
+    "expected_deliverables": [],
+    "authority": [],
+    "scope_boundaries": [],
+    "prohibited_actions": []
+  },
+  "active_context": {
+    "question": "What are you carrying in your context right now that is important to what you are doing?",
+    "established_facts": [],
+    "operator_decisions": [],
+    "architectural_decisions": [],
+    "governing_constraints": [],
+    "important_relationships": [
+      {
+        "source": null,
+        "target": null,
+        "relationship": null
+      }
+    ],
+    "working_assumptions": [],
+    "unconfirmed_inferences": [],
+    "context_dependencies": []
+  },
+  "most_recent_action": {
+    "question": "What is the most recent thing you did?",
+    "action": null,
+    "timestamp": null,
+    "inputs": [],
+    "outputs": [],
+    "result": null,
+    "completion_status": null,
+    "verification_status": null,
+    "receipt_references": []
+  },
+  "next_action": {
+    "question": "What is the thing you need to be doing next?",
+    "action": null,
+    "objective": null,
+    "required_inputs": [],
+    "prerequisites": [],
+    "expected_outputs": [],
+    "completion_criteria": [],
+    "authorization_status": null,
+    "ready_to_execute": null
+  },
+  "incoming_approvals": {
+    "question": "Are you waiting on an approval?",
+    "waiting": null,
+    "pending_approvals": [
+      {
+        "approval_id": null,
+        "requested_from": null,
+        "requested_action": null,
+        "reason_required": null,
+        "affected_work": [],
+        "unaffected_work": [],
+        "status": null
+      }
+    ]
+  },
+  "outgoing_approvals": {
+    "question": "Are you responsible for approving or verifying anything?",
+    "responsible_for_approval": null,
+    "responsible_for_verification": null,
+    "pending_reviews": [
+      {
+        "review_id": null,
+        "producing_agent": null,
+        "artifact_reference": null,
+        "verification_criteria": [],
+        "current_disposition": null,
+        "downstream_dependencies": []
+      }
+    ]
+  },
+  "critical_outstanding_matter": {
+    "question": "What is the most important outstanding matter that has not been resolved?",
+    "issue": null,
+    "reason_unresolved": null,
+    "resolution_owner": null,
+    "required_information": [],
+    "affected_stations": [],
+    "consequences_if_unresolved": null,
+    "consequences_if_execution_resumes": null
+  },
+  "other_outstanding_matters": [
+    {
+      "issue": null,
+      "resolution_owner": null,
+      "status": null
+    }
+  ],
+  "volatile_context": {
+    "question": "Are you holding any artifacts of contextual memory that are volatile and might disappear if your session dies?",
+    "volatile_context_present": null,
+    "items": [
+      {
+        "context_id": null,
+        "description": null,
+        "operational_significance": null,
+        "preservation_status": null,
+        "target_map_reference": null,
+        "consequence_if_lost": null
+      }
+    ],
+    "unpreserved_context": [],
+    "preservation_limitations": []
+  },
+  "workflow_membership": {
+    "question": "Are you part of a workflow?",
+    "is_workflow_participant": null,
+    "workflow_name": null,
+    "workflow_id": null,
+    "workflow_reference": null,
+    "workflow_position": {
+      "question": "Do you know your current position in that workflow?",
+      "position_known": null,
+      "segment": null,
+      "step": null,
+      "phase": null,
+      "station_id": null,
+      "preceding_position": null,
+      "following_position": null,
+      "current_gate": null,
+      "gate_status": null
+    }
+  },
+  "overall_operation_state": {
+    "question": "Do you have the current state of the entire operation? Show it.",
+    "complete_state_available": null,
+    "state_as_of": null,
+    "overall_status": null,
+    "segments": [
+      {
+        "segment_id": null,
+        "description": null,
+        "assigned_agent": null,
+        "status": null,
+        "dependencies": [],
+        "completion_evidence": [],
+        "verification_status": null,
+        "information_source": null
+      }
+    ],
+    "known_completed_work": [],
+    "known_active_work": [],
+    "known_pending_work": [],
+    "known_blocked_work": [],
+    "unknown_workflow_state": [],
+    "potentially_outdated_information": []
+  },
+  "upstream_handoff": {
+    "question": "If we paused right now, what would you want to communicate to your upstream station?",
+    "station_id": null,
+    "agent_name": null,
+    "message": null,
+    "required_inputs": [],
+    "outstanding_requests": [],
+    "required_decisions": [],
+    "handoff_status": null
+  },
+  "downstream_handoff": {
+    "question": "If we paused right now, what would you want to communicate to your downstream station?",
+    "station_id": null,
+    "agent_name": null,
+    "message": null,
+    "available_deliverables": [],
+    "pending_deliverables": [],
+    "known_limitations": [],
+    "required_preconditions": [],
+    "handoff_status": null
+  },
+  "artifact_target_map": {
+    "storage_environment": null,
+    "persistent_storage_root": null,
+    "artifacts": [
+      {
+        "artifact_id": null,
+        "artifact_name": null,
+        "artifact_type": null,
+        "description": null,
+        "persistent_location": null,
+        "retrieval_method": null,
+        "retrieval_identifier": null,
+        "storage_platform": null,
+        "version": null,
+        "content_hash": null,
+        "access_requirements": [],
+        "related_artifact_ids": [],
+        "workflow_relevance": null,
+        "intended_use_on_resumption": null,
+        "persistence_verified": null,
+        "retrieval_verified": null,
+        "verification_timestamp": null
+      }
+    ],
+    "storage_failures": [
+      {
+        "failure_id": null,
+        "description": null,
+        "impact": null,
+        "resolution": null
+      }
+    ],
+    "unavailable_artifacts": []
+  },
+  "restart_readiness": {
+    "station_ready": null,
+    "context_ready": null,
+    "artifacts_accessible": null,
+    "dependencies_satisfied": null,
+    "authorization_valid": null,
+    "required_preparation": [],
+    "restart_risks": [],
+    "work_that_can_resume": [],
+    "work_that_must_remain_held": [],
+    "recommended_resume_point": null
+  },
+  "uncertainty_register": [
+    {
+      "field_reference": null,
+      "missing_information": null,
+      "reason_unknown": null,
+      "potential_resolution_source": null,
+      "operational_impact": null
+    }
+  ],
+  "station_declaration": {
+    "current_station_status": null,
+    "execution_suspended": null,
+    "state_report_persistent_location": null,
+    "state_preservation_complete": null,
+    "required_operator_acknowledgment": null
+  }
+}

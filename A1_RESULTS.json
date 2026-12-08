@@ -1,0 +1,3503 @@
+{
+  "scope": "A1 only (A2 not executed)",
+  "executed_at_utc": "2026-12-06T19:41:15Z",
+  "implementation_modified": false,
+  "packet_hashes_verified": {
+    "A1_TEST_INPUTS.json": "da8d3438f14db1351054229b0be6dd01b0794f7efb0e04dbf4ae6210fbae0b81",
+    "A1_OPERATOR_TEST.md": "e9dec0ed7446c5c5853d1417fa805d05648d9e2d928efb2193b4dd6231eaae0c"
+  },
+  "source_hashes": {
+    "Mara/A/a1/a1_scout_compile.py": {
+      "expected": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+      "actual": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+      "matched": true
+    },
+    "Mara/A/common.py": {
+      "expected": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+      "actual": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+      "matched": true
+    }
+  },
+  "runtime_environment": {
+    "python_version_full": "3.11.2 (main, Oct  7 2026, 12:35:07) [GCC 12.2.0]",
+    "python_version": "3.11.2",
+    "declared_runtime": "Python 3.12.x standard library",
+    "runtime_matches_declared_3_12": false
+  },
+  "initial_workspace_observation": {
+    "defaultRoute": "Start with supplied job",
+    "demoMenuPresentInUi": false,
+    "headerText": "MARA\n\u00b7\nOperator session\nStart with supplied job\nStart with Scout",
+    "initialA1Fields": {
+      "socCode": "",
+      "socAlternative": "",
+      "naicsCode": "",
+      "naicsAlternative": "",
+      "zipCode": "",
+      "maxMiles": "20",
+      "minRun": "5",
+      "maxRun": "15",
+      "antiPattern": "",
+      "collectAllCriteriaForAntiPattern": false,
+      "diskId": "DISK-RUN1",
+      "cartridgeId": "CART-RUN1",
+      "payloadId": "PAY-RUN1",
+      "assignedAgentId": "",
+      "startButtonDisabled": true,
+      "statusHeaderText": "Downstairs \u00b7 Local inspection\n\u00b7\nAwaiting search criteria\n\u00b7\nModule \u00b7 MARA A1 Search-Scope Compiler (Python) (CERTIFIED_A1_STANDALONE_v1)\nA1 Search setup\n\nWhat am I approving? Are the Tab 03 parameters (SOC, NAICS, ZIP bounds, run limits), candidate-blind isolation, and Certified A1 Disk digest verified before authorizing A2 handoff?\n\nStart\nRetry\nDisapprove\nApprove"
+    },
+    "note": "App launches into empty operator session (no Demo conditions menu in UI); syntheticWorkflow.ts is test-only and contains legacy non-Tab-03 Scout keys."
+  },
+  "operator_flow_observations": {
+    "demo_seed_all_7_tabs_inspected": true,
+    "egress_copy_and_download": {
+      "returned_disk_sha256": "9e8880646171ad280b97585fbc9553b3cfafca8bd3c5e7d81de857c039950d9a",
+      "recomputed_disk_sha256": "9e8880646171ad280b97585fbc9553b3cfafca8bd3c5e7d81de857c039950d9a",
+      "digest_matched_returned": true,
+      "clipboard_matches_returned": true,
+      "download_suggested_filename": "a1-DISK-RUN1.json",
+      "downloaded_matches_returned": true,
+      "downloaded_digest_matched": true,
+      "note": "Copy button label read immediately synchronously before clipboard Promise state update settled, while clipboard readText() verified exact disk JSON."
+    },
+    "disapprove_and_retry": {
+      "reasonUsed": "Operator test disapproval: verify local hold and retry attempt preservation",
+      "localHoldBannerVisible": true,
+      "attempt1PreservedInHistory": true,
+      "attempt2PresentInHistory": true,
+      "retryOpStateText": "Operational State\nChamber status\nAwaiting approval\nExecution mode\nLive module\nStart & completion timestamps\n19:41 UTC -> 19:41 UTC\nLatest error\nNone\nLocal payload status\nStaged downstairs (unapproved)\nApproval disposition\nPending\nShared-library check-in status\nNot checked in\nDownstream gate status\nA2 Runner dispatch and return: Waiting (waiting)\nRun & attempt history\n2 attempt(s)\nAttempt\tMode\tStatus\tDisposition\tStarted / Completed\tNotes\n#1 (A1-RUN-01)\tLive module\trejected\tDisapproved\t19:41 UTC -> 19:41 UTC\tRejected: Operator test disapproval: verify local hold and retry attempt preservation\n#2 (A1-RUN-02) \u00b7 retry\tLive module\tawaiting_approval\tPending\t19:41 UTC -> 19:41 UTC\tArtifact DISK-RUN1"
+    },
+    "approve_without_a2_execution": {
+      "workbookStillNotConnected": true,
+      "approvedInputReportedInUi": "Approved input\nA1 CERTIFIED_A1_STANDALONE_v1 (ae341a937b5d)\nRunner status (Agent Ops)\nIdle \u2014 A2 ready\nLatest check-in\nA1 Search setup ",
+      "latestCheckInReportedInUi": "Latest check-in\nA1 Search setup (CERTIFIED_A1_STANDALONE_v1 (ae341a937b5d)) at 19:41 UTC\nControl Levers:\n[A1] Approved A1 (Certified A1",
+      "a2Executed": false,
+      "a2IngressFlagsMissingRunId": true,
+      "a2IngressText": "Ingress\n\nScout search manifest\n\nPre-execution intake view\nInput source\nApproved gate A1\nInput version\nCERTIFIED_A1_STANDALONE_v1 (ae341a937b5d)\nChamber target\nA2 Runner dispatch and return\nRequired & optional fields\nScout search manifest (required)\nPresent\nUpstream artifact references\nA1 Search setup\nArtifact: DISK-RUN1 \u00b7 Version: CERTIFIED_A1_STANDALONE_v1 (ae341a937b5d)\nAvailable\nInput validation results\nA1\n\nUpstream gate A1 approved (CERTIFIED_A1_STANDALONE_v1 (ae341a937b5d)).\n\nValid\na2_handoff.run_id\n\nUnresolved contract discrepancy: Certified A1 Disk omits run_id, whereas deployed workbench A2 ingress expects run_id on the disk (INTEGRATION_MANIFEST.json).\n\nInvalid\nActual received payload\n{\n  \"disk_id\": \"DISK-RUN1\",\n  \"cartridge_id\": \"CART-RUN1\",\n  \"payload_id\": \"PAY-RUN1\",\n  \"certification\": \"CERTIFIED_A1_STANDALONE_v1\",\n  \"assigned_agent_id\": null,\n  \"candidate_blind\": true,\n  \"search_params_10\": {\n    \"soc_code\": \"43-9021\",\n    \"soc_alternative\": \"15-1299\",\n    \"naics_code\": \"518210\",\n    \"naics_alternative\": \"541690\",\n    \"zip_code\": \"48393\",\n    \"max_miles\": 20,\n    \"min_run\": 5,\n    \"max_run\": 15,\n    \"anti_pattern\": \"EXAMPLE_ONLY\",\n    \"collect_all_criteria_for_anti_pattern\": true\n  },\n  \"behavioral_instructions_tab02\": {\n    \"identity\": \"SDNA Scout Agent\",\n    \"mission\": \"Search, retrieve, and return job postings within supplied JSON parameters only.\",\n    \"candidate_blind\": true,\n    \"soc_naics_non_exclusion\": true,\n    \"never_fabricate_codes\": true,\n    \"unpublished_classification_discovery\": \"ALLOW_EXPANSION\"\n  },\n  \"compiled_at\": \"2026-12-06T19:41:19Z\",\n  \"disk_sha256\": \"ae341a937b5d0ef9066b0a44e87510dea9bbbd73c84900ea0553633364cac155\"\n}",
+      "a1OpStateAfterApprove": "Operational State\nChamber status\nApproved\nExecution mode\nLive module\nStart & completion timestamps\n19:41 UTC -> 19:41 UTC\nLatest error\nNone\nLocal payload status\nChecked into shared library\nApproval disposition\nApproved\nShared-library check-in status\nChecked in (CERTIFIED_A1_STANDALONE_v1 (ae341a937b5d))\nDownstream gate status\nA2 Runner dispatch and return: Ready to start (ready)\nRun & attempt history\n2 attempt(s)\nAttempt\tMode\tStatus\tDisposition\tStarted / Completed\tNotes\n#1 (A1-RUN-01)\tLive module\trejected\tDisapproved\t19:41 UTC -> 19:41 UTC\tRejected: Operator test disapproval: verify local hold and retry attempt preservation\n#2 (A1-RUN-02) \u00b7 retry\tLive module\tapproved\tApproved\t19:41 UTC -> 19:41 UTC\tArtifact DISK-RUN1",
+      "durableCheckInExists": false,
+      "note": "Approve updates React client state only (a1ModuleAdapter has no onOperatorDisposition; Workbook remains Not connected). A2 gate opened as Ready to start and was NOT executed."
+    },
+    "restore_demo_state": "No demo-state preset loader exists in the UI (TopBar \"Start with Scout\" resets to an empty operator session). All operator test evidence was preserved in A1_RESULTS.json and screenshots.",
+    "screenshots": [
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_01_initial_a1.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_02_seed_inspection.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_03_seed_ingress.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_04_seed_processing.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_05_seed_egress.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_06_seed_verification.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_07_seed_dependencies.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_08_seed_operational_state.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_09_disapproved.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_10_retry_operational_state.png",
+      ".aistudio/artifacts/brain/f0c41e91-bd06-4a99-abe5-bf5601214bc2/a1_test_11_approved_a2_ingress_not_executed.png"
+    ]
+  },
+  "diagnostic_observations_and_limitations": {
+    "nested_forbidden_keys_top_level_only": {
+      "accepted_without_error": true,
+      "note": "nested_obj containing soc_title/candidate_vault was accepted because compiler checks only top-level keys of search_params",
+      "disk_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3"
+    },
+    "anti_pattern_passthrough": {
+      "observed_anti_pattern": {
+        "arbitrary": 123
+      },
+      "note": "anti_pattern value is passed through verbatim without type/schema validation"
+    },
+    "collect_flag_truthiness": {
+      "input": "false",
+      "observed": true,
+      "note": "bool(\"false\") evaluates to True in Python because truthiness is used instead of strict bool validation"
+    },
+    "returned_dict_mutable": {
+      "mutated_disk_id": "MUTATED-IN-PLACE",
+      "stored_sha256_still": "91be2b9f6024c00166de8b79cda13edb87f8687ab7676a8eaa8d3983a5da1d96",
+      "recomputed_after_mutation": "07e2b0028034e026db50fc733d8b6186a6341f01aaa91b6a6a88585732647ff0",
+      "note": "compile_certified_a1_disk returns a mutable Python dict, not an immutable mapping or durable store"
+    },
+    "run_id_mismatch_unresolved": true,
+    "run_id_mismatch_detail": "A1 Tab 03 rejects top-level run_id and Certified A1 Disk omits run_id, while A2 Ingress flags a2_handoff.run_id as Invalid per INTEGRATION_MANIFEST.json.",
+    "ui_validation_and_input_limitations": [
+      "No UI demo-data loader exists; app launches empty into Start with supplied job, and src/data/syntheticWorkflow.ts is test-only with legacy non-Tab-03 Scout keys.",
+      "UI disables Start on missing/blank soc_code, naics_code, or zip_code (6 cases), preventing UI-only compiler verification for those cases.",
+      "UI fixed 10-field form cannot inject arbitrary forbidden top-level keys (16 cases), unknown keys (A1-UNKNOWN), or non-dict input (A1-BADTYPE).",
+      "UI prefills numeric defaults (20/5/15) and sends text-input strings for code fields rather than raw JSON floats (A1-02, A1-03).",
+      "UI does not prevent Start on invalid bounds (A1-08..A1-12) or non-numeric max_miles (A1-CONVERSION); those reach Python and display in Hung \u2014 Retry enabled state.",
+      "Approve is local React state only (Workbook remains Not connected; no durable cloud/DB check-in exists)."
+    ]
+  },
+  "missing_evidence": [
+    "pytest suite (evidence/existing-A1-pytest-excerpts.txt) could not be executed because pytest is not installed in the host Python environment.",
+    "Durable cloud/workbook check-in receipt does not exist because Workbook & Shared Library is Disconnected and a1ModuleAdapter defines no onOperatorDisposition.",
+    "UI execution evidence for forbidden keys (16), unknown key (1), non-dict array (1), and missing/blank required codes (6) could not originate from UI Start clicks because UI form controls omit or disable them; compiler and endpoint routes supplied execution evidence for all 24."
+  ],
+  "counts": {
+    "total_json_cases": 36,
+    "total_including_demo_seed": 37,
+    "python_direct": {
+      "PASS": 37,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "http_endpoint": {
+      "PASS": 37,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "ui": {
+      "PASS": 13,
+      "FAIL": 0,
+      "BLOCKED": 6,
+      "NOT_APPLICABLE_NON_UI": 18
+    },
+    "overall": {
+      "PASS": 37,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  },
+  "browser_runtime_errors": {
+    "page_errors": [],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "console_error_note": "All 6 console errors correspond to the 6 intentional HTTP 400 rejection responses returned by /api/chambers/a1/compile during UI rejection tests A1-08..A1-12 and A1-CONVERSION."
+  },
+  "cases": [
+    {
+      "id": "DEMO-SEED",
+      "function": "Compile demo_seed from A1_TEST_INPUTS.json",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:35Z",
+            "disk_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097"
+          },
+          "independent_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:35Z",
+              "disk_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:15Z",
+            "disk_sha256": "9e8880646171ad280b97585fbc9553b3cfafca8bd3c5e7d81de857c039950d9a"
+          },
+          "independent_sha256": "9e8880646171ad280b97585fbc9553b3cfafca8bd3c5e7d81de857c039950d9a",
+          "all_7_tabs_inspected": true,
+          "copy_and_download_verified": true,
+          "disapprove_and_retry_verified": true,
+          "approve_without_a2_execution_verified": true,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-01",
+      "function": "Compile all ten fields",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": {
+          "disk_id": "DISK-TEST-01",
+          "cartridge_id": "CART-TEST-01",
+          "payload_id": "PAY-TEST-01",
+          "assigned_agent_id": "SCOUT-TEST"
+        }
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-TEST-01",
+            "cartridge_id": "CART-TEST-01",
+            "payload_id": "PAY-TEST-01",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": "SCOUT-TEST",
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:35Z",
+            "disk_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3"
+          },
+          "independent_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-TEST-01",
+              "cartridge_id": "CART-TEST-01",
+              "payload_id": "PAY-TEST-01",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": "SCOUT-TEST",
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:35Z",
+              "disk_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-TEST-01",
+            "cartridge_id": "CART-TEST-01",
+            "payload_id": "PAY-TEST-01",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": "SCOUT-TEST",
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:22Z",
+            "disk_sha256": "9dd46af51be66ccde17942b4c91651bfbc31e5633885d2a6031a621cf8e78d8f"
+          },
+          "independent_sha256": "9dd46af51be66ccde17942b4c91651bfbc31e5633885d2a6031a621cf8e78d8f",
+          "note": null,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "9fdd94094f115ce8df1fce55d8ec0324622efd031a6fe792b4ac4c378bacafc3",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-02",
+      "function": "Default optional fields",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "naics_code": "518210",
+          "zip_code": "48393"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "",
+              "naics_code": "518210",
+              "naics_alternative": "",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": null,
+              "collect_all_criteria_for_anti_pattern": false
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:35Z",
+            "disk_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3"
+          },
+          "independent_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "",
+                "naics_code": "518210",
+                "naics_alternative": "",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": null,
+                "collect_all_criteria_for_anti_pattern": false
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:35Z",
+              "disk_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "",
+              "naics_code": "518210",
+              "naics_alternative": "",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": null,
+              "collect_all_criteria_for_anti_pattern": false
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:23Z",
+            "disk_sha256": "ffe66a4cc810a1e66694cd20f2dcd9693341af8ead2265eca025c564015d0fed"
+          },
+          "independent_sha256": "ffe66a4cc810a1e66694cd20f2dcd9693341af8ead2265eca025c564015d0fed",
+          "note": "UI pre-populates numeric defaults (maxMiles=20, minRun=5, maxRun=15) and sends all 10 keys; clearing them also falls back to defaults in buildChamberInputSubmission. Direct compiler/endpoint tested exact 3-key omitted payload.",
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "",
+          "naics_code": "518210",
+          "naics_alternative": "",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": null,
+          "collect_all_criteria_for_anti_pattern": false
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "2261c8b7546b75837df67ceab64d1ce94eb9222f94b0190715801847a2b0d9d3",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-03",
+      "function": "Numeric and whitespace normalization",
+      "actual_input": {
+        "search_params": {
+          "soc_code": " 43-9021 ",
+          "soc_alternative": " 15-1299 ",
+          "naics_code": 518210.0,
+          "naics_alternative": "541690.0",
+          "zip_code": 48393.0,
+          "max_miles": "20",
+          "min_run": "5",
+          "max_run": "15",
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:35Z",
+            "disk_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097"
+          },
+          "independent_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:35Z",
+              "disk_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:25Z",
+            "disk_sha256": "25d044d7ccb4e2a19548794d217d792ff5cce46775dc191c6e27c7f81b0edfe7"
+          },
+          "independent_sha256": "25d044d7ccb4e2a19548794d217d792ff5cce46775dc191c6e27c7f81b0edfe7",
+          "note": "UI text inputs send \"518210.0\"/\"48393.0\" as strings rather than JSON floats; direct Python tested exact JSON floats 518210.0/48393.0.",
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "8191e9cfa3346cd226547eb32511c5b56d694974c634a1dfe962f570dfc0c097",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-04",
+      "function": "Preserve leading zero ZIP",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": " 02108 ",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "02108",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:35Z",
+            "disk_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d"
+          },
+          "independent_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "02108",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:35Z",
+              "disk_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "02108",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:26Z",
+            "disk_sha256": "e4467004f787256e40c9fbe89d302b1d419d1d38b7210bfb4de213adcf4d5372"
+          },
+          "independent_sha256": "e4467004f787256e40c9fbe89d302b1d419d1d38b7210bfb4de213adcf4d5372",
+          "note": null,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "02108",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "bda0d2b77ce7a285a0b8065bb0308a983e845cb40635698e725c353e47589e6d",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-05-missing",
+      "function": "Reject missing soc_code",
+      "actual_input": {
+        "search_params": {
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-05-blank",
+      "function": "Reject blank soc_code",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "  ",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-06-missing",
+      "function": "Reject missing naics_code",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-06-blank",
+      "function": "Reject blank naics_code",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "  ",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-07-missing",
+      "function": "Reject missing zip_code",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-07-blank",
+      "function": "Reject blank zip_code",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "  ",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "soc_code, naics_code, and zip_code are required non-empty strings",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1)",
+          "executed": false,
+          "ui_blocked_start": true,
+          "status_before_start": "Downstairs \u00b7 Local inspection | \u00b7 | Awaiting search criteria",
+          "reason": "UI Start button disabled by hasScoutCriteria() when required code is missing/blank; UI block does not prove compiler rejection, so compiler/endpoint routes were also executed directly.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings",
+        "ui_disposition": "BLOCKED"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: soc_code, naics_code, and zip_code are required non-empty strings) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-08",
+      "function": "Reject max_miles=0",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 0,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Invalid max_miles, min_run, or max_run bounds",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Invalid max_miles, min_run, or max_run bounds",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "Invalid max_miles, min_run, or max_run bounds",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Invalid max_miles, min_run, or max_run bounds) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-09",
+      "function": "Reject max_miles=-1",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": -1,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Invalid max_miles, min_run, or max_run bounds",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Invalid max_miles, min_run, or max_run bounds",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "Invalid max_miles, min_run, or max_run bounds",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Invalid max_miles, min_run, or max_run bounds) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-10",
+      "function": "Reject min_run=0",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 0,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Invalid max_miles, min_run, or max_run bounds",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Invalid max_miles, min_run, or max_run bounds",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "Invalid max_miles, min_run, or max_run bounds",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Invalid max_miles, min_run, or max_run bounds) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-11",
+      "function": "Reject min_run=16",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 16,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Invalid max_miles, min_run, or max_run bounds",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Invalid max_miles, min_run, or max_run bounds",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "Invalid max_miles, min_run, or max_run bounds",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Invalid max_miles, min_run, or max_run bounds",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Invalid max_miles, min_run, or max_run bounds) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-12",
+      "function": "Reject max_run=26",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 26,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "max_run cannot exceed 25 results per disk",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "max_run cannot exceed 25 results per disk",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "max_run cannot exceed 25 results per disk",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "cannot exceed 25"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: max_run cannot exceed 25 results per disk",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: max_run cannot exceed 25 results per disk",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: max_run cannot exceed 25 results per disk) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-13",
+      "function": "Accept result count boundary 1",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 1,
+          "max_run": 1,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 1,
+              "max_run": 1,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:36Z",
+            "disk_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475"
+          },
+          "independent_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 1,
+                "max_run": 1,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:36Z",
+              "disk_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 1,
+              "max_run": 1,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:40Z",
+            "disk_sha256": "8558a03421ed084dc575bbf0b9966d4b861ed6b201422f9872dbd4ac0efb128a"
+          },
+          "independent_sha256": "8558a03421ed084dc575bbf0b9966d4b861ed6b201422f9872dbd4ac0efb128a",
+          "note": null,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 1,
+          "max_run": 1,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "be13e99a3c56cdca68c547836ac5a07710f8eb9e3d53f944a3e72f2194694475",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-14",
+      "function": "Accept result count boundary 25",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 25,
+          "max_run": 25,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 25,
+              "max_run": 25,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:36Z",
+            "disk_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c"
+          },
+          "independent_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 25,
+                "max_run": 25,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:36Z",
+              "disk_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "returned_disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 25,
+              "max_run": 25,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:41:41Z",
+            "disk_sha256": "473d742f61b27077acfe5351393a5ca9299f5ae943713b033617bab69b1e9968"
+          },
+          "independent_sha256": "473d742f61b27077acfe5351393a5ca9299f5ae943713b033617bab69b1e9968",
+          "note": null,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 25,
+          "max_run": 25,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "d849716409b3f2e144d966806f80b4cabace01738547223b400e764fc4adce7c",
+        "endpoint_error": null,
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-TITLE-soc_title",
+      "function": "Reject forbidden top-level soc_title",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "soc_title": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A01 Title exclusion violation ('titles poison the run'): ['soc_title']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A01 Title exclusion violation ('titles poison the run'): ['soc_title']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A01"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['soc_title']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['soc_title']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['soc_title']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TITLE-naics_title",
+      "function": "Reject forbidden top-level naics_title",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "naics_title": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A01 Title exclusion violation ('titles poison the run'): ['naics_title']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A01 Title exclusion violation ('titles poison the run'): ['naics_title']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A01"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['naics_title']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['naics_title']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A01 Title exclusion violation ('titles poison the run'): ['naics_title']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-candidate_vault",
+      "function": "Reject forbidden top-level candidate_vault",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "candidate_vault": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['candidate_vault']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['candidate_vault']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['candidate_vault']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['candidate_vault']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['candidate_vault']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-sdna_atoms",
+      "function": "Reject forbidden top-level sdna_atoms",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "sdna_atoms": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['sdna_atoms']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['sdna_atoms']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['sdna_atoms']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['sdna_atoms']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['sdna_atoms']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-voyant_corpus_url",
+      "function": "Reject forbidden top-level voyant_corpus_url",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "voyant_corpus_url": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['voyant_corpus_url']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['voyant_corpus_url']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['voyant_corpus_url']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['voyant_corpus_url']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['voyant_corpus_url']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-corpus_url",
+      "function": "Reject forbidden top-level corpus_url",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "corpus_url": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['corpus_url']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['corpus_url']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['corpus_url']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['corpus_url']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['corpus_url']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-person_json",
+      "function": "Reject forbidden top-level person_json",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "person_json": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['person_json']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['person_json']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['person_json']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['person_json']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['person_json']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CANDIDATE-resume_text",
+      "function": "Reject forbidden top-level resume_text",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "resume_text": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "INV-A02 Candidate-blind violation in A1: ['resume_text']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "INV-A02 Candidate-blind violation in A1: ['resume_text']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['resume_text']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: INV-A02 Candidate-blind violation in A1: ['resume_text']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: INV-A02 Candidate-blind violation in A1: ['resume_text']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-task",
+      "function": "Reject forbidden top-level task",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "task": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['task']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['task']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['task']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['task']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['task']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-route",
+      "function": "Reject forbidden top-level route",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "route": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['route']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['route']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['route']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['route']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['route']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-rules",
+      "function": "Reject forbidden top-level rules",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "rules": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['rules']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['rules']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['rules']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['rules']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['rules']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-station_contracts",
+      "function": "Reject forbidden top-level station_contracts",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "station_contracts": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['station_contracts']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['station_contracts']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['station_contracts']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['station_contracts']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['station_contracts']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-return_this",
+      "function": "Reject forbidden top-level return_this",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "return_this": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['return_this']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['return_this']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['return_this']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['return_this']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['return_this']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-run_id",
+      "function": "Reject forbidden top-level run_id",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "run_id": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['run_id']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['run_id']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['run_id']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['run_id']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['run_id']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-source_url",
+      "function": "Reject forbidden top-level source_url",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "source_url": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['source_url']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['source_url']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['source_url']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['source_url']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['source_url']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-TAB02-folders",
+      "function": "Reject forbidden top-level folders",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "folders": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['folders']",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "Tab 02 fields must not appear in Tab 03 search JSON: ['folders']",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['folders']",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['folders']",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: Tab 02 fields must not appear in Tab 03 search JSON: ['folders']) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-UNKNOWN",
+      "function": "Unknown top-level key ignored",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true,
+          "unknown_test_field": "TEST_ONLY"
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "disk",
+          "disk": {
+            "disk_id": "DISK-RUN1",
+            "cartridge_id": "CART-RUN1",
+            "payload_id": "PAY-RUN1",
+            "certification": "CERTIFIED_A1_STANDALONE_v1",
+            "assigned_agent_id": null,
+            "candidate_blind": true,
+            "search_params_10": {
+              "soc_code": "43-9021",
+              "soc_alternative": "15-1299",
+              "naics_code": "518210",
+              "naics_alternative": "541690",
+              "zip_code": "48393",
+              "max_miles": 20,
+              "min_run": 5,
+              "max_run": 15,
+              "anti_pattern": "EXAMPLE_ONLY",
+              "collect_all_criteria_for_anti_pattern": true
+            },
+            "behavioral_instructions_tab02": {
+              "identity": "SDNA Scout Agent",
+              "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+              "candidate_blind": true,
+              "soc_naics_non_exclusion": true,
+              "never_fabricate_codes": true,
+              "unpublished_classification_discovery": "ALLOW_EXPANSION"
+            },
+            "compiled_at": "2026-12-06T19:33:38Z",
+            "disk_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff"
+          },
+          "independent_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 200,
+          "response": {
+            "ok": true,
+            "disk": {
+              "disk_id": "DISK-RUN1",
+              "cartridge_id": "CART-RUN1",
+              "payload_id": "PAY-RUN1",
+              "certification": "CERTIFIED_A1_STANDALONE_v1",
+              "assigned_agent_id": null,
+              "candidate_blind": true,
+              "search_params_10": {
+                "soc_code": "43-9021",
+                "soc_alternative": "15-1299",
+                "naics_code": "518210",
+                "naics_alternative": "541690",
+                "zip_code": "48393",
+                "max_miles": 20,
+                "min_run": 5,
+                "max_run": 15,
+                "anti_pattern": "EXAMPLE_ONLY",
+                "collect_all_criteria_for_anti_pattern": true
+              },
+              "behavioral_instructions_tab02": {
+                "identity": "SDNA Scout Agent",
+                "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+                "candidate_blind": true,
+                "soc_naics_non_exclusion": true,
+                "never_fabricate_codes": true,
+                "unpublished_classification_discovery": "ALLOW_EXPANSION"
+              },
+              "compiled_at": "2026-12-06T19:33:38Z",
+              "disk_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff"
+            },
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptSha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+              "commonScriptSha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true,
+              "digestVerified": true
+            }
+          },
+          "independent_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "observed": {
+        "python_direct_outcome": "disk",
+        "python_direct_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff",
+        "python_direct_error": null,
+        "endpoint_http_status": 200,
+        "endpoint_sha256": "891da8b21a685f4aa55c43bb689701e2e148969d91945338f6edc3f5209b5bff",
+        "endpoint_error": null,
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "All every_success_assertions, identifier expectations, and independent SHA-256 verification passed across executed routes."
+    },
+    {
+      "id": "A1-BADTYPE",
+      "function": "Reject non-dictionary input",
+      "actual_input": {
+        "search_params": [],
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "A1CompilationError",
+          "message": "search_params must be a dict",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "A1CompilationError",
+            "message": "search_params must be a dict",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI controls cannot submit arbitrary extra top-level keys or non-object arrays",
+          "executed": false,
+          "blocked_reason": "Fixed 10-field Tab 03 UI form does not expose arbitrary key injection or array payload input; verified via HTTP endpoint and direct Python compiler instead.",
+          "disposition": "BLOCKED"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "must be a dict"
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "A1CompilationError: search_params must be a dict",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "A1CompilationError: search_params must be a dict",
+        "ui_disposition": "NOT_APPLICABLE_NON_UI"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (A1CompilationError: search_params must be a dict) and returned no Certified Disk."
+    },
+    {
+      "id": "A1-CONVERSION",
+      "function": "Invalid numeric conversion",
+      "actual_input": {
+        "search_params": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": "not-a-number",
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        },
+        "identifiers": null
+      },
+      "execution_routes": {
+        "python_direct": {
+          "outcome": "error",
+          "errorType": "ValueError",
+          "message": "invalid literal for int() with base 10: 'not-a-number'",
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "http_endpoint": {
+          "http_status": 400,
+          "response": {
+            "ok": false,
+            "errorType": "ValueError",
+            "message": "invalid literal for int() with base 10: 'not-a-number'",
+            "runtime": {
+              "pythonExecutable": "/usr/bin/python3",
+              "pythonVersion": "Python 3.11.2",
+              "declaredRuntime": "Python 3.12.x standard library",
+              "a1ScriptMatched": true,
+              "commonScriptMatched": true
+            }
+          },
+          "assertion_failures": [],
+          "disposition": "PASS"
+        },
+        "ui": {
+          "route": "UI (http://localhost:3000 -> Start with Scout -> A1 -> POST /api/chambers/a1/compile)",
+          "executed": true,
+          "ui_status": "Hung \u2014 Retry enabled",
+          "alert_text": "invalid literal for int() with base 10: 'not-a-number'",
+          "new_certified_disk_returned": false,
+          "disposition": "PASS"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "ValueError",
+        "note": "Native compiler exception; adapter may wrap it but must not return disk."
+      },
+      "observed": {
+        "python_direct_outcome": "error",
+        "python_direct_sha256": null,
+        "python_direct_error": "ValueError: invalid literal for int() with base 10: 'not-a-number'",
+        "endpoint_http_status": 400,
+        "endpoint_sha256": null,
+        "endpoint_error": "ValueError: invalid literal for int() with base 10: 'not-a-number'",
+        "ui_disposition": "PASS"
+      },
+      "disposition": "PASS",
+      "evidence_reference": "UI Egress/Inspection + POST /api/chambers/a1/compile + compile_certified_a1_disk (Python 3.11.2)",
+      "reason": "Compiler rejected input with expected exception (ValueError: invalid literal for int() with base 10: 'not-a-number') and returned no Certified Disk."
+    }
+  ]
+}

@@ -1,0 +1,931 @@
+<<< MANIFEST_START >>>
+{
+  "version": "3.1",
+  "created": "2026-12-06T19:31:35.894Z",
+  "origin": "MARA_A1_Operator_Function_Tests.zip",
+  "count": 3,
+  "structure": [
+    {
+      "path": "A1_OPERATOR_TEST.md",
+      "ts": "2026-12-06T19:30:38.000Z",
+      "encoding": "text",
+      "type": "md"
+    },
+    {
+      "path": "A1_TEST_INPUTS.json",
+      "ts": "2026-12-06T19:30:38.000Z",
+      "encoding": "text",
+      "type": "json"
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "ts": "2026-12-06T19:30:38.000Z",
+      "encoding": "text",
+      "type": "txt"
+    }
+  ]
+}
+<<< MANIFEST_END >>>
+
+================================================================================
+FILE: A1_OPERATOR_TEST.md
+------
+# A1 operator execution test — no construction
+Load the application's existing demo data. Select A1 and use its actual connected module, not the synthetic demonstration executor. Use the demo data as the initial workspace; record its actual values. Then load the explicit fictional test inputs in A1_TEST_INPUTS.json in isolated test attempts. Do not use live candidate records, run Scout searches, or execute A2. Do not change source, configuration, adapters, tests or interface to make results pass.
+
+Exercise the visible A1 controls: enter the full seed, Start, inspect the returned Certified Disk in Inspection, Ingress, Processing, Egress, Verification, Dependencies and Operational State. Record actual displayed values and evidence. Copy and download the disk and independently compare the downloaded JSON and digest with the actual returned disk. Disapprove with a test reason; Retry and verify the previous attempt remains available. On a valid attempt exercise Approve in demo/test state only: observe actual check-in and gate behavior; unresolved A2 compatibility must remain visible and no A2 execution may occur. Do not claim a durable check-in if none exists. Restore demo state if existing controls allow it; do not erase test evidence.
+
+Execute every JSON case against the installed A1. Use the UI wherever its controls permit the input; for deliberately forbidden keys, non-object inputs and inputs blocked by UI validation, exercise the actual installed compiler or endpoint directly without modifying code. Report UI and compiler outcomes separately; UI rejection alone does not prove compiler rejection. For each successful result check every_success_assertions, including exact field set, separate Tab 02 instructions, identifier correspondence, timestamp and digest; for each rejection require no newly returned Certified Disk. For direct compiler calls without identifiers, check the declared defaults DISK-RUN1, CART-RUN1, PAY-RUN1 and null agent. Never expect the same timestamp or digest across independent runs. Do not substitute historical evidence for current results.
+
+Additional diagnostic observations (not invented requirements): the source checks forbidden keys only at top level, passes anti_pattern through and uses Python truthiness for the collect flag. Report these limitations without rewriting code or using real private data. The compiler returns a mutable dictionary, not an immutable storage guarantee. The supplied run_id mismatch remains unresolved; do not repair it. Report actual Python runtime version and whether it matches declared 3.12; report test limitations separately.
+
+Return A1_RESULTS.json and a readable report containing each case ID, actual input, execution route, actual output or exception, expected/observed comparison, PASS/FAIL/BLOCKED, evidence reference and reason. Include full successful disk payloads and independent digest values; include operator flow observations and screenshot or equivalent evidence where available. Include counts and all missing evidence. A failure is a finding, not authorization to fix. Stop after testing A1.
+
+
+================================================================================
+FILE: A1_TEST_INPUTS.json
+------
+{
+  "scope": "A1 only",
+  "demo_seed": {
+    "soc_code": "43-9021",
+    "soc_alternative": "15-1299",
+    "naics_code": "518210",
+    "naics_alternative": "541690",
+    "zip_code": "48393",
+    "max_miles": 20,
+    "min_run": 5,
+    "max_run": 15,
+    "anti_pattern": "EXAMPLE_ONLY",
+    "collect_all_criteria_for_anti_pattern": true
+  },
+  "source_hashes": {
+    "Mara/A/a1/a1_scout_compile.py": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30",
+    "Mara/A/common.py": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939"
+  },
+  "every_success_assertions": {
+    "exact_disk_keys": [
+      "disk_id",
+      "cartridge_id",
+      "payload_id",
+      "certification",
+      "assigned_agent_id",
+      "candidate_blind",
+      "search_params_10",
+      "behavioral_instructions_tab02",
+      "compiled_at",
+      "disk_sha256"
+    ],
+    "certification": "CERTIFIED_A1_STANDALONE_v1",
+    "candidate_blind": true,
+    "behavioral_instructions_tab02": {
+      "identity": "SDNA Scout Agent",
+      "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+      "candidate_blind": true,
+      "soc_naics_non_exclusion": true,
+      "never_fabricate_codes": true,
+      "unpublished_classification_discovery": "ALLOW_EXPANSION"
+    },
+    "compiled_at": "Actual UTC timestamp YYYY-MM-DDTHH:MM:SSZ",
+    "digest": "Recompute SHA-256 of compact recursively sorted UTF-8 Python JSON excluding disk_sha256; compare exactly",
+    "identifiers": "Match supplied identifiers or actual invocation defaults; default assigned_agent_id null when omitted",
+    "no_run_id": true
+  },
+  "cases": [
+    {
+      "id": "A1-01",
+      "function": "Compile all ten fields",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      },
+      "identifiers": {
+        "disk_id": "DISK-TEST-01",
+        "cartridge_id": "CART-TEST-01",
+        "payload_id": "PAY-TEST-01",
+        "assigned_agent_id": "SCOUT-TEST"
+      }
+    },
+    {
+      "id": "A1-02",
+      "function": "Default optional fields",
+      "search_params": {
+        "soc_code": "43-9021",
+        "naics_code": "518210",
+        "zip_code": "48393"
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "",
+          "naics_code": "518210",
+          "naics_alternative": "",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": null,
+          "collect_all_criteria_for_anti_pattern": false
+        }
+      }
+    },
+    {
+      "id": "A1-03",
+      "function": "Numeric and whitespace normalization",
+      "search_params": {
+        "soc_code": " 43-9021 ",
+        "soc_alternative": " 15-1299 ",
+        "naics_code": 518210.0,
+        "naics_alternative": "541690.0",
+        "zip_code": 48393.0,
+        "max_miles": "20",
+        "min_run": "5",
+        "max_run": "15",
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      }
+    },
+    {
+      "id": "A1-04",
+      "function": "Preserve leading zero ZIP",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": " 02108 ",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "02108",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      }
+    },
+    {
+      "id": "A1-05-missing",
+      "function": "Reject missing soc_code",
+      "search_params": {
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-05-blank",
+      "function": "Reject blank soc_code",
+      "search_params": {
+        "soc_code": "  ",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-06-missing",
+      "function": "Reject missing naics_code",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-06-blank",
+      "function": "Reject blank naics_code",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "  ",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-07-missing",
+      "function": "Reject missing zip_code",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-07-blank",
+      "function": "Reject blank zip_code",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "  ",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "required non-empty strings"
+      }
+    },
+    {
+      "id": "A1-08",
+      "function": "Reject max_miles=0",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 0,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      }
+    },
+    {
+      "id": "A1-09",
+      "function": "Reject max_miles=-1",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": -1,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      }
+    },
+    {
+      "id": "A1-10",
+      "function": "Reject min_run=0",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 0,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      }
+    },
+    {
+      "id": "A1-11",
+      "function": "Reject min_run=16",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 16,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Invalid max_miles"
+      }
+    },
+    {
+      "id": "A1-12",
+      "function": "Reject max_run=26",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 26,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "cannot exceed 25"
+      }
+    },
+    {
+      "id": "A1-13",
+      "function": "Accept result count boundary 1",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 1,
+        "max_run": 1,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 1,
+          "max_run": 1,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      }
+    },
+    {
+      "id": "A1-14",
+      "function": "Accept result count boundary 25",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 25,
+        "max_run": 25,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 25,
+          "max_run": 25,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      }
+    },
+    {
+      "id": "A1-TITLE-soc_title",
+      "function": "Reject forbidden top-level soc_title",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "soc_title": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A01"
+      }
+    },
+    {
+      "id": "A1-TITLE-naics_title",
+      "function": "Reject forbidden top-level naics_title",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "naics_title": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A01"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-candidate_vault",
+      "function": "Reject forbidden top-level candidate_vault",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "candidate_vault": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-sdna_atoms",
+      "function": "Reject forbidden top-level sdna_atoms",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "sdna_atoms": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-voyant_corpus_url",
+      "function": "Reject forbidden top-level voyant_corpus_url",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "voyant_corpus_url": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-corpus_url",
+      "function": "Reject forbidden top-level corpus_url",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "corpus_url": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-person_json",
+      "function": "Reject forbidden top-level person_json",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "person_json": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-CANDIDATE-resume_text",
+      "function": "Reject forbidden top-level resume_text",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "resume_text": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "INV-A02"
+      }
+    },
+    {
+      "id": "A1-TAB02-task",
+      "function": "Reject forbidden top-level task",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "task": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-route",
+      "function": "Reject forbidden top-level route",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "route": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-rules",
+      "function": "Reject forbidden top-level rules",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "rules": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-station_contracts",
+      "function": "Reject forbidden top-level station_contracts",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "station_contracts": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-return_this",
+      "function": "Reject forbidden top-level return_this",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "return_this": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-run_id",
+      "function": "Reject forbidden top-level run_id",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "run_id": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-source_url",
+      "function": "Reject forbidden top-level source_url",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "source_url": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-TAB02-folders",
+      "function": "Reject forbidden top-level folders",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "folders": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "Tab 02 fields"
+      }
+    },
+    {
+      "id": "A1-UNKNOWN",
+      "function": "Unknown top-level key ignored",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true,
+        "unknown_test_field": "TEST_ONLY"
+      },
+      "expected": {
+        "outcome": "disk",
+        "search_params_10": {
+          "soc_code": "43-9021",
+          "soc_alternative": "15-1299",
+          "naics_code": "518210",
+          "naics_alternative": "541690",
+          "zip_code": "48393",
+          "max_miles": 20,
+          "min_run": 5,
+          "max_run": 15,
+          "anti_pattern": "EXAMPLE_ONLY",
+          "collect_all_criteria_for_anti_pattern": true
+        }
+      }
+    },
+    {
+      "id": "A1-BADTYPE",
+      "function": "Reject non-dictionary input",
+      "search_params": [],
+      "expected": {
+        "outcome": "error",
+        "type": "A1CompilationError",
+        "message_contains": "must be a dict"
+      }
+    },
+    {
+      "id": "A1-CONVERSION",
+      "function": "Invalid numeric conversion",
+      "search_params": {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": "not-a-number",
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "EXAMPLE_ONLY",
+        "collect_all_criteria_for_anti_pattern": true
+      },
+      "expected": {
+        "outcome": "error",
+        "type": "ValueError",
+        "note": "Native compiler exception; adapter may wrap it but must not return disk."
+      }
+    }
+  ]
+}
+
+
+================================================================================
+FILE: SHA256SUMS.txt
+------
+da8d3438f14db1351054229b0be6dd01b0794f7efb0e04dbf4ae6210fbae0b81  A1_TEST_INPUTS.json
+e9dec0ed7446c5c5853d1417fa805d05648d9e2d928efb2193b4dd6231eaae0c  A1_OPERATOR_TEST.md

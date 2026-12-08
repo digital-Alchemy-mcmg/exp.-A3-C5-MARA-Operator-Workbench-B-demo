@@ -1,0 +1,166 @@
+{
+  "subject": "MARA A1 search-scope compilation / Certified Disk",
+  "source_archive": {
+    "name": "mara_local (1).zip",
+    "sha256": "7abc24fdc858a5c12aec3fa7c9dacc66d8456d1336112839cabfc2ea55daaa40",
+    "git_repository": null,
+    "git_commit": null,
+    "git_evidence": "Archive manifest supplies member SHA-256 values. No Git origin or commit tying these source bytes to the deployment was established.",
+    "deployed_revision_checked": "mara-a4-c0c826619381",
+    "deployed_relationship": "The deployed workbench consumes a supplied certified disk. The extracted compiler is from an alternate local archive."
+  },
+  "preserved_files": {
+    "Mara/A/a1/a1_scout_compile.py": {
+      "original_archive_member": "mara_local/mara_a_workspace/Mara/A/a1/a1_scout_compile.py",
+      "sha256": "e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30"
+    },
+    "Mara/A/common.py": {
+      "original_archive_member": "mara_local/mara_a_workspace/Mara/A/common.py",
+      "sha256": "3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939"
+    },
+    "evidence/historical-pillar-a-verification.json": {
+      "original_archive_member": "mara_local/mara_a_workspace/Mara/A/VERIFICATION_REPORT.json",
+      "sha256": "ce011c12e07fffbd054deec1dd82a21185ed233c86bf1e6d39331720be9862da"
+    },
+    "evidence/original-runtime-requirements.txt": {
+      "original_archive_member": "mara_local/requirements.txt",
+      "sha256": "a818044ea600f5f83949456209ea97131c31b4a454c3757631be5ce7b2db8c5b"
+    },
+    "evidence/original-test-requirements-lock.txt": {
+      "original_archive_member": "mara_local/requirements-lock.txt",
+      "sha256": "b4a458e6cc47d90bfa7e62991ea853195e91cfae4a8ea67bd92062f5e4fb2273"
+    },
+    "evidence/existing-A1-pytest-excerpts.txt": {
+      "original_archive_member": "mara_local/mara_a_workspace/Mara/A/test_leg_a_comprehensive.py",
+      "original_file_sha256": "8e7ef057f576a3a95659a8de1799e3ccc5b9b0051ec23db41eb983d068791caf",
+      "selection": "Unchanged _base_params helper and first two A1 test functions",
+      "sha256": "263241de5e001915b6d9a29b04ef6eae098af06474796ab459fed2f120e5b038"
+    },
+    "reference/frozen-leg-a/a1_authoritative_contract.json": {
+      "workspace_path": "outputs/scout-b1-ledger/Mara/A/a1/a1_authoritative_contract.json",
+      "sha256": "336d1dd3fec07423bcd99a5036e11976d4c7da422a6584c05c595576b808b59c"
+    },
+    "reference/frozen-leg-a/A1_Out_Contract/a1_out_contract.json": {
+      "workspace_path": "outputs/scout-b1-ledger/Mara/A/a1/A1_Out_Contract/a1_out_contract.json",
+      "sha256": "3a0586dd5d4df03273acfed278ac88ffff8315c3204344bb07ce4e5c2ef2f154"
+    },
+    "reference/frozen-leg-a/A1_Launch_Contract/A1_LAUNCH_CONTRACT.md": {
+      "workspace_path": "outputs/scout-b1-ledger/Mara/A/a1/A1_Launch_Contract/A1_LAUNCH_CONTRACT.md",
+      "sha256": "ed0128307713c38c3feba2ca9923072b1b3428b2b0f92e80857aba084f0b2ccd"
+    },
+    "reference/frozen-leg-a/A1_Launch_Contract/_status.json": {
+      "workspace_path": "outputs/scout-b1-ledger/Mara/A/a1/A1_Launch_Contract/_status.json",
+      "sha256": "7532928536db4202c2b4ba9b26f96842208abb983af70cc3482dc86089dfe402"
+    }
+  },
+  "runtime": {
+    "declared": "Python 3.12.x standard library",
+    "third_party": [],
+    "network": false,
+    "install": "Extract the ZIP, install Python 3.12 if needed, and retain the directory layout."
+  },
+  "invoke": {
+    "python_path": "Mara/A",
+    "import": "from a1.a1_scout_compile import compile_certified_a1_disk, A1CompilationError",
+    "arguments": {
+      "search_params": "Tab 03 dictionary",
+      "disk_id": "DISK-RUN1",
+      "cartridge_id": "CART-RUN1",
+      "payload_id": "PAY-RUN1",
+      "assigned_agent_id": null
+    },
+    "result": "Synchronous Python dictionary returned directly. Caller owns serialization, storage and result display.",
+    "cli": null,
+    "http": null,
+    "events_api": null,
+    "available_signals": [
+      "returned disk with compiled_at and disk_sha256",
+      "raised exception",
+      "test-only stdout marker ALL_A1_ACCEPTANCE_TESTS_PASSED"
+    ]
+  },
+  "input_schema": {
+    "required": [
+      "soc_code",
+      "naics_code",
+      "zip_code"
+    ],
+    "string_conversion_fields": [
+      "soc_code",
+      "soc_alternative",
+      "naics_code",
+      "naics_alternative",
+      "zip_code"
+    ],
+    "integer_conversion_defaults": {
+      "max_miles": 20,
+      "min_run": 5,
+      "max_run": 15
+    },
+    "other_defaults": {
+      "anti_pattern": null,
+      "collect_all_criteria_for_anti_pattern": false
+    },
+    "bounds": "max_miles > 0, 1 <= min_run <= max_run <= 25",
+    "tab02_keys_rejected": [
+      "task",
+      "route",
+      "rules",
+      "station_contracts",
+      "return_this",
+      "run_id",
+      "source_url",
+      "folders"
+    ],
+    "title_keys_rejected": [
+      "soc_title",
+      "naics_title"
+    ],
+    "candidate_keys_rejected": [
+      "candidate_vault",
+      "sdna_atoms",
+      "voyant_corpus_url",
+      "corpus_url",
+      "person_json",
+      "resume_text"
+    ],
+    "other_keys": "Ignored at the top level. The checks are not recursive. anti_pattern is passed through. The collect flag uses Python truthiness."
+  },
+  "output_schema": {
+    "disk_id": "caller argument",
+    "cartridge_id": "caller argument",
+    "payload_id": "caller argument",
+    "certification": "CERTIFIED_A1_STANDALONE_v1",
+    "assigned_agent_id": "caller argument or null",
+    "candidate_blind": true,
+    "search_params_10": "normalized ten fields above",
+    "behavioral_instructions_tab02": "fixed mapping copied from module constant",
+    "compiled_at": "UTC YYYY-MM-DDTHH:MM:SSZ",
+    "disk_sha256": "hex SHA-256 of recursively key-sorted compact UTF-8 Python JSON, excluding disk_sha256"
+  },
+  "stages": [
+    "Check dictionary and reject named forbidden keys",
+    "Normalize fields and fill defaults",
+    "Check required values and numeric bounds",
+    "Assemble disk, timestamp and hash",
+    "Return dictionary"
+  ],
+  "failure_behavior": [
+    "A1CompilationError for explicit input policy or bounds violations",
+    "Native conversion or serialization exceptions can escape. No error envelope or partial output.",
+    "The returned dictionary is mutable. The compiler provides a digest, not immutable storage."
+  ],
+  "a2_handoff": {
+    "source_member_inspected": "mara_local/mara_a_workspace/Mara/A/a2/a2_dispatch_retrieve.py",
+    "source_sha256": "54f8440dfc6d310f27e5c73990a2901226e1e0521572d6eda624036e6ca64c9d",
+    "entry": "A2DispatchHost.execute_dispatch(certified_disk, run_id, dispatch_id, runner_id, ...)",
+    "disk_keys_read": [
+      "search_params_10",
+      "search_params_10.max_run",
+      "disk_id"
+    ],
+    "run_id": "Supplied separately to archived A2. The deployed workbench requires run_id on its disk and compares it to A2 return.",
+    "approval": "Observed archive contract. No evidence of separate operator approval or direct compatibility with the deployed disk ingress.",
+    "a2_execution": "Outside extraction and verification scope."
+  }
+}

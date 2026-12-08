@@ -1,0 +1,57 @@
+def _base_params() -> dict:
+    return {
+        "soc_code": "43-9021",
+        "soc_alternative": "15-1299",
+        "naics_code": "518210",
+        "naics_alternative": "541690",
+        "zip_code": "48393",
+        "max_miles": 20,
+        "min_run": 5,
+        "max_run": 15,
+        "anti_pattern": "",
+        "collect_all_criteria_for_anti_pattern": False,
+    }
+
+
+def test_a1_tab02_tab03_separation_and_gov_a03_string_coercion() -> None:
+    params = _base_params()
+    params["zip_code"] = 48393  # numeric input coerced to str
+    params["naics_code"] = 518210.0
+    params["naics_alternative"] = 541690
+    disk = compile_certified_a1_disk(params, disk_id="DISK-TEST-1")
+    sp = disk["search_params_10"]
+    assert sp["zip_code"] == "48393" and isinstance(sp["zip_code"], str)
+    assert sp["naics_code"] == "518210" and isinstance(sp["naics_code"], str)
+    assert sp["naics_alternative"] == "541690" and isinstance(sp["naics_alternative"], str)
+    assert "behavioral_instructions_tab02" in disk
+    assert set(sp.keys()) == {
+        "soc_code",
+        "soc_alternative",
+        "naics_code",
+        "naics_alternative",
+        "zip_code",
+        "max_miles",
+        "min_run",
+        "max_run",
+        "anti_pattern",
+        "collect_all_criteria_for_anti_pattern",
+    }
+
+
+def test_inv_a01_title_exclusion_and_inv_a02_candidate_blindness() -> None:
+    p1 = _base_params()
+    p1["soc_title"] = "Data Entry Keyers"
+    with pytest.raises(A1CompilationError):
+        compile_certified_a1_disk(p1)
+
+    p2 = _base_params()
+    p2["naics_title"] = "Data Processing"
+    with pytest.raises(A1CompilationError):
+        compile_certified_a1_disk(p2)
+
+    p3 = _base_params()
+    p3["candidate_vault"] = {"name": "Jane Doe"}
+    with pytest.raises(A1CompilationError):
+        compile_certified_a1_disk(p3)
+
+

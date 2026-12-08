@@ -1,0 +1,956 @@
+<<< MANIFEST_START >>>
+{
+  "version": "3.1",
+  "created": "2026-12-08T09:02:18.902Z",
+  "origin": "MARA_A3_A4_Manual_Ingress_Patch.zip",
+  "count": 3,
+  "structure": [
+    {
+      "path": "Mara/A/a3/a3_evidence_processor.py",
+      "ts": "2026-12-08T09:01:22.000Z",
+      "encoding": "text",
+      "type": "py"
+    },
+    {
+      "path": "Mara/A/a4/a4_integrity_freeze.py",
+      "ts": "2026-12-08T09:01:22.000Z",
+      "encoding": "text",
+      "type": "py"
+    },
+    {
+      "path": "Mara/A/verify_a3_a4_manual.py",
+      "ts": "2026-12-08T09:01:22.000Z",
+      "encoding": "text",
+      "type": "py"
+    }
+  ]
+}
+<<< MANIFEST_END >>>
+
+================================================================================
+FILE: Mara/A/a3/a3_evidence_processor.py
+------
+"""MARA Leg A — Stage A3: Inbound Staging, Evidence Processing & Traveling Envelope Initialization.
+
+Implements Scout_A3_A5_Build_Spec.md §1-§3, GOV-A02 (UUIDv5 with pinned SCOUT_NAMESPACE_UUID),
+30-day UTC sidecar lifecycle, transport retry idempotency vs deliberate replay,
+strict duplicate-key rejection, and explicit OPERATOR_SUPPLIED_TEXT manual ingress
+without forging A1 Disk or A2 retrieval receipts.
+Pure Python 3.12 stdlib only.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+from typing import Any
+import uuid
+
+_PARENT = str(Path(__file__).resolve().parent.parent)
+if _PARENT not in sys.path:
+    sys.path.insert(0, _PARENT)
+
+from common import (
+    DEFAULT_SCOUT_NAMESPACE_UUID,
+    MalformedSerializedInputError,
+    atomic_write_json,
+    canonical_json_sha256,
+    strict_json_loads,
+    utf8_sha256,
+    utc_now,
+    utc_now_iso,
+)
+
+INGRESS_MODE_AUTOMATED = "A1_A2_AUTOMATED"
+INGRESS_MODE_MANUAL = "OPERATOR_SUPPLIED_TEXT"
+VALID_INGRESS_MODES = frozenset({INGRESS_MODE_AUTOMATED, INGRESS_MODE_MANUAL})
+
+
+class MissingNamespaceError(ValueError):
+    """Raised when SCOUT_NAMESPACE_UUID is missing/None (fail-closed)."""
+
+
+class UnauthorizedWriterError(PermissionError):
+    """Raised when an unauthenticated writer attempts A3 commit."""
+
+
+class A3ProcessingError(ValueError):
+    """Raised on invalid A2/manual intake, ambiguous identity, or missing artifact."""
+
+
+def _parse_utc(ts_str: str) -> datetime:
+    if ts_str.endswith("Z"):
+        ts_str = ts_str[:-1] + "+00:00"
+    return datetime.fromisoformat(ts_str).astimezone(timezone.utc)
+
+
+def _normalize_optional_text(val: str | None) -> str | None:
+    if val is None:
+        return None
+    if not isinstance(val, str):
+        raise A3ProcessingError(f"Optional metadata field must be str or None, got {type(val).__name__}")
+    stripped = val.strip()
+    return stripped if stripped else None
+
+
+class ScoutArtifactStore:
+    """Local file-backed artifact store for Leg A (active sidecars, archive, envelopes, receipts)."""
+
+    def __init__(self, root_dir: Path) -> None:
+        self.root_dir = Path(root_dir)
+        self.artifacts_dir = self.root_dir / "artifacts"
+        self.sidecars_active_dir = self.root_dir / "sidecars_active"
+        self.sidecars_archive_dir = self.root_dir / "sidecars_archive"
+        self.ledger_dir = self.root_dir / "ledger"
+        for d in (self.artifacts_dir, self.sidecars_active_dir, self.sidecars_archive_dir, self.ledger_dir):
+            d.mkdir(parents=True, exist_ok=True)
+        self._op_cache: dict[str, dict[str, Any]] = {}
+
+    def put_artifact(self, artifact_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        path = self.artifacts_dir / f"{artifact_id}.json"
+        atomic_write_json(path, data)
+        sha = canonical_json_sha256(data, exclude_top_key="artifact_sha256")
+        return {"artifact_id": artifact_id, "path": str(path), "sha256": sha}
+
+    def get_artifact(self, ref: dict[str, Any]) -> dict[str, Any]:
+        path = Path(ref["path"])
+        return strict_json_loads(path.read_text(encoding="utf-8"))
+
+    def put_sidecar(self, sidecar_id: str, data: dict[str, Any]) -> str:
+        path = self.sidecars_active_dir / f"{sidecar_id}.json"
+        atomic_write_json(path, data)
+        return f"sidecar://{sidecar_id}"
+
+    def resolve_sidecar_url(self, sidecar_url: str, now_utc: datetime | None = None) -> dict[str, Any]:
+        if not sidecar_url.startswith("sidecar://"):
+            return {"outcome": "SIDECAR_INVALID", "data": None}
+        sid = sidecar_url.split("sidecar://", 1)[1]
+        arch_path = self.sidecars_archive_dir / f"{sid}.json"
+        if arch_path.exists():
+            return {"outcome": "SIDECAR_ARCHIVED", "data": None}
+        act_path = self.sidecars_active_dir / f"{sid}.json"
+        if not act_path.exists():
+            return {"outcome": "SIDECAR_MISSING", "data": None}
+        data = strict_json_loads(act_path.read_text(encoding="utf-8"))
+        now = now_utc or utc_now()
+        expires_at = _parse_utc(data["expires_at_utc"])
+        if now >= expires_at:
+            return {"outcome": "SIDECAR_EXPIRED", "data": None}
+        return {"outcome": "ACTIVE", "data": data, "path": str(act_path)}
+
+    def sweep_expired_sidecars(self, now_utc: datetime | None = None) -> list[str]:
+        now = now_utc or utc_now()
+        moved: list[str] = []
+        for p in sorted(self.sidecars_active_dir.glob("*.json")):
+            data = strict_json_loads(p.read_text(encoding="utf-8"))
+            if now >= _parse_utc(data["expires_at_utc"]):
+                dest = self.sidecars_archive_dir / p.name
+                if not dest.exists():
+                    shutil.move(str(p), str(dest))
+                    moved.append(p.stem)
+                else:
+                    p.unlink(missing_ok=True)
+        return moved
+
+
+def adapt_a2_return_to_prepared_intake(
+    store: ScoutArtifactStore,
+    disk: dict[str, Any],
+    a2_return: dict[str, Any],
+    dispatch_id: str | None = None,
+    runner_id: str | None = None,
+) -> dict[str, Any]:
+    raw_ref = store.put_artifact(f"raw_a2_{a2_return['run_id']}_{uuid.uuid4().hex[:8]}", a2_return)
+    intake = {
+        "destination": "A3",
+        "state": "PREPARED",
+        "ingress_mode": INGRESS_MODE_AUTOMATED,
+        "disk_id": disk["disk_id"],
+        "cartridge_id": disk["cartridge_id"],
+        "payload_id": disk["payload_id"],
+        "disk_sha256": disk["disk_sha256"],
+        "run_id": a2_return["run_id"],
+        "dispatch_id": dispatch_id or a2_return.get("dispatch_id", "DSP-1"),
+        "runner_id": runner_id or a2_return.get("runner_id", "RUNNER-1"),
+        "execution_status": a2_return["execution_status"],
+        "raw_return_ref": raw_ref,
+        "parsed_records": list(a2_return.get("records", [])),
+        "blockers": list(a2_return.get("blockers", [])),
+    }
+    intake["intake_sha256"] = canonical_json_sha256(intake, exclude_top_key="intake_sha256")
+    return store.put_artifact(f"a2_intake_{a2_return['run_id']}_{uuid.uuid4().hex[:8]}", intake)
+
+
+def adapt_manual_submission_to_prepared_intake(
+    store: ScoutArtifactStore,
+    raw_posting: str,
+    submission_id: str | None = None,
+    run_id: str | None = None,
+    company: str | None = None,
+    title: str | None = None,
+    source_url: str | None = None,
+    location: str | None = None,
+    pay: str | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    """Capture operator-pasted posting text verbatim and stage a PREPARED A3 intake
+    without forging an A1 Disk or A2 retrieval receipt.
+    """
+    if not isinstance(raw_posting, str) or not raw_posting.strip():
+        raise A3ProcessingError("Manual submission requires non-empty raw_posting text")
+
+    now = now_utc or utc_now()
+    submitted_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    raw_sha = utf8_sha256(raw_posting)
+
+    sub_id = _normalize_optional_text(submission_id) or f"SUB-MAN-{raw_sha[:8].upper()}"
+    eff_run_id = _normalize_optional_text(run_id) or f"RUN-MAN-{raw_sha[:8].upper()}"
+    norm_company = _normalize_optional_text(company)
+    norm_title = _normalize_optional_text(title)
+    norm_url = _normalize_optional_text(source_url)
+    norm_location = _normalize_optional_text(location)
+    norm_pay = _normalize_optional_text(pay)
+
+    raw_submission = {
+        "schema_version": "SCOUT_MANUAL_SUBMISSION_v1",
+        "submission_id": sub_id,
+        "run_id": eff_run_id,
+        "source_kind": INGRESS_MODE_MANUAL,
+        "submitted_at": submitted_at,
+        "raw_posting": raw_posting,
+        "raw_posting_sha256": raw_sha,
+        "metadata": {
+            "company": norm_company,
+            "title": norm_title,
+            "location": norm_location,
+            "pay": norm_pay,
+            "source_url": norm_url,
+        },
+    }
+    raw_ref = store.put_artifact(f"raw_manual_{sub_id}_{uuid.uuid4().hex[:8]}", raw_submission)
+
+    orig_obs_id = f"MAN-{sub_id}-001"
+    manual_record = {
+        "observation_index": 0,
+        "original_observation_id": orig_obs_id,
+        "source_kind": INGRESS_MODE_MANUAL,
+        "submission_id": sub_id,
+        "run_id": eff_run_id,
+        "company": norm_company,
+        "title": norm_title,
+        "location": norm_location,
+        "pay": norm_pay,
+        "raw_posting": raw_posting,
+        "posting_text_status": "operator_supplied_verbatim",
+        "source_url": norm_url,
+        "missing_url_exception": norm_url is None,
+        "missing_url_reason": INGRESS_MODE_MANUAL if norm_url is None else None,
+        "retrieval_route": None,
+        "occupation_code_published": None,
+        "industry_code_published": None,
+        "code_verification_needed": True,
+        "original_content_sha256": raw_sha,
+    }
+
+    intake = {
+        "destination": "A3",
+        "state": "PREPARED",
+        "ingress_mode": INGRESS_MODE_MANUAL,
+        "submission_id": sub_id,
+        "run_id": eff_run_id,
+        "submitted_at": submitted_at,
+        "disk_id": None,
+        "cartridge_id": None,
+        "payload_id": None,
+        "disk_sha256": None,
+        "dispatch_id": None,
+        "runner_id": None,
+        "execution_status": None,
+        "raw_submission_ref": raw_ref,
+        "raw_posting_sha256": raw_sha,
+        "parsed_records": [manual_record],
+        "blockers": [],
+    }
+    intake["intake_sha256"] = canonical_json_sha256(intake, exclude_top_key="intake_sha256")
+    return store.put_artifact(f"manual_intake_{eff_run_id}_{uuid.uuid4().hex[:8]}", intake)
+
+
+def process_a3(
+    store: ScoutArtifactStore,
+    prepared_a2_intake_ref: dict[str, Any],
+    namespace_uuid: str | None,
+    operation_id: str,
+    prior_a3_ref: dict[str, Any] | None = None,
+    authenticated: bool = True,
+    producer_actor_id: str = "spark-a3",
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    if not authenticated:
+        raise UnauthorizedWriterError("Unauthenticated A3 writer rejected")
+    if not namespace_uuid:
+        raise MissingNamespaceError("SCOUT_NAMESPACE_UUID is required (fail-closed)")
+    ns_obj = uuid.UUID(namespace_uuid)
+
+    # Transport retry idempotency (same operation_id returns exact committed result)
+    if operation_id in store._op_cache:
+        return store._op_cache[operation_id]
+
+    intake = store.get_artifact(prepared_a2_intake_ref)
+    if intake.get("destination") != "A3" or intake.get("state") != "PREPARED":
+        raise A3ProcessingError("Prepared intake must have destination='A3' and state='PREPARED'")
+
+    ingress_mode = intake.get("ingress_mode", INGRESS_MODE_AUTOMATED)
+    if ingress_mode not in VALID_INGRESS_MODES:
+        raise A3ProcessingError(f"Unsupported ingress_mode: {ingress_mode!r}")
+
+    parsed_records = intake.get("parsed_records", [])
+
+    if ingress_mode == INGRESS_MODE_AUTOMATED:
+        if not intake.get("disk_id") or not intake.get("dispatch_id"):
+            raise A3ProcessingError("Automated intake requires disk_id and dispatch_id")
+        raw_return = store.get_artifact(intake["raw_return_ref"])
+        raw_records = raw_return.get("records", [])
+        if len(raw_records) != len(parsed_records):
+            raise A3ProcessingError("Parsed records count does not match raw A2 return")
+    else:
+        for forged_key in ("disk_id", "disk_sha256", "dispatch_id", "runner_id", "execution_status"):
+            if intake.get(forged_key) is not None:
+                raise A3ProcessingError(
+                    f"Forged A1/A2 field {forged_key!r} is prohibited in {INGRESS_MODE_MANUAL} mode"
+                )
+        if not intake.get("submission_id") or not intake.get("raw_submission_ref"):
+            raise A3ProcessingError("Manual intake requires submission_id and raw_submission_ref")
+        raw_sub = store.get_artifact(intake["raw_submission_ref"])
+        if raw_sub.get("source_kind") != INGRESS_MODE_MANUAL:
+            raise A3ProcessingError("Manual raw submission source_kind mismatch")
+        raw_text = raw_sub.get("raw_posting")
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            raise A3ProcessingError("Manual raw submission missing non-empty raw_posting")
+        if not (
+            utf8_sha256(raw_text)
+            == raw_sub.get("raw_posting_sha256")
+            == intake.get("raw_posting_sha256")
+        ):
+            raise A3ProcessingError("Manual raw_posting SHA-256 mismatch")
+        if len(parsed_records) != 1:
+            raise A3ProcessingError("Manual intake must contain exactly 1 parsed_record")
+        if parsed_records[0].get("raw_posting") != raw_text:
+            raise A3ProcessingError("Manual parsed_record raw_posting drifted from raw submission")
+        if parsed_records[0].get("original_content_sha256") != intake.get("raw_posting_sha256"):
+            raise A3ProcessingError("Manual parsed_record original_content_sha256 mismatch")
+
+    now = now_utc or utc_now()
+    first_commit_utc = now
+    if prior_a3_ref is not None:
+        prior_receipt = store.get_artifact(prior_a3_ref)
+        first_commit_utc = _parse_utc(prior_receipt["first_commit_utc"])
+
+    expires_utc = first_commit_utc + timedelta(days=30)
+
+    observations: list[dict[str, Any]] = []
+    idx_uuid: dict[str, int] = {}
+    idx_disk: dict[str, list[str]] = (
+        {intake["disk_id"]: []} if ingress_mode == INGRESS_MODE_AUTOMATED else {}
+    )
+    idx_submission: dict[str, list[str]] = (
+        {intake["submission_id"]: []} if ingress_mode == INGRESS_MODE_MANUAL else {}
+    )
+    idx_source: dict[str, str] = {}
+    idx_job: dict[str, dict[str, Any]] = {}
+    seen_uuids: set[str] = set()
+
+    for i, rec in enumerate(parsed_records):
+        orig_obs_id = rec.get("original_observation_id", f"OBS-{i + 1:03d}")
+        src_url = rec.get("source_url") or ""
+        if not src_url and not rec.get("missing_url_exception"):
+            raise A3ProcessingError(f"Missing source_url on record {i} without exception")
+
+        if ingress_mode == INGRESS_MODE_AUTOMATED:
+            canonical_tuple = f"{intake['disk_id']}|{intake['dispatch_id']}|{orig_obs_id}|{src_url}"
+        else:
+            canonical_tuple = (
+                f"{INGRESS_MODE_MANUAL}|{intake['submission_id']}|"
+                f"{intake['run_id']}|{orig_obs_id}|{rec['original_content_sha256']}"
+            )
+
+        obs_uuid = str(uuid.uuid5(ns_obj, canonical_tuple))
+        if obs_uuid in seen_uuids:
+            raise A3ProcessingError(f"Duplicate observation UUIDv5: {obs_uuid}")
+        seen_uuids.add(obs_uuid)
+
+        obs_rec = {
+            "observation_uuid": obs_uuid,
+            "original_observation_id": orig_obs_id,
+            "record_index": i,
+            "source_url": rec.get("source_url"),
+            "source_pointer": f"records[{i}]",
+            "preserved_parsed_payload": dict(rec),
+        }
+        observations.append(obs_rec)
+        idx_uuid[obs_uuid] = i
+        if ingress_mode == INGRESS_MODE_AUTOMATED:
+            idx_disk[intake["disk_id"]].append(obs_uuid)
+        else:
+            idx_submission[intake["submission_id"]].append(obs_uuid)
+        if src_url:
+            idx_source[src_url] = obs_uuid
+        idx_job[obs_uuid] = {"company": rec.get("company"), "title": rec.get("title")}
+
+    if ingress_mode == INGRESS_MODE_AUTOMATED:
+        lineage = {
+            "ingress_mode": INGRESS_MODE_AUTOMATED,
+            "disk_id": intake["disk_id"],
+            "disk_sha256": intake["disk_sha256"],
+            "dispatch_id": intake["dispatch_id"],
+            "runner_id": intake["runner_id"],
+            "run_id": intake["run_id"],
+            "a2_intake_sha256": intake["intake_sha256"],
+        }
+    else:
+        lineage = {
+            "ingress_mode": INGRESS_MODE_MANUAL,
+            "submission_id": intake["submission_id"],
+            "raw_posting_sha256": intake["raw_posting_sha256"],
+            "submitted_at": intake["submitted_at"],
+            "manual_intake_sha256": intake["intake_sha256"],
+            "run_id": intake["run_id"],
+            "disk_id": None,
+            "disk_sha256": None,
+            "dispatch_id": None,
+            "runner_id": None,
+        }
+
+    sidecar_id = f"SC-{intake['run_id']}-{uuid.uuid4().hex[:8]}"
+    sidecar_data = {
+        "sidecar_id": sidecar_id,
+        "version": 1,
+        "first_commit_utc": first_commit_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "expires_at_utc": expires_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "lineage": lineage,
+        "observations": observations,
+        "indexes": {
+            "by_observation_uuid": idx_uuid,
+            "by_disk": idx_disk,
+            "by_submission": idx_submission,
+            "by_source": idx_source,
+            "by_job": idx_job,
+        },
+    }
+    sidecar_sha = canonical_json_sha256(sidecar_data)
+    sidecar_url = store.put_sidecar(sidecar_id, sidecar_data)
+
+    envelope_id = f"ENV-{intake['run_id']}-{uuid.uuid4().hex[:8]}"
+    envelope = {
+        "schema_version": "SCOUT_TRAVELING_ENVELOPE_v1",
+        "envelope_id": envelope_id,
+        "ingress_mode": ingress_mode,
+        "run_id": intake["run_id"],
+        "disk_id": intake.get("disk_id"),
+        "submission_id": intake.get("submission_id"),
+        "stage_state": "A3_COMMITTED",
+        "sidecar_url": sidecar_url,
+        "sidecar_sha256": sidecar_sha,
+        "producer_actor_id": producer_actor_id,
+        "receipt_refs": [],
+    }
+    env_snapshot_sha = canonical_json_sha256(envelope)
+    env_ref = store.put_artifact(envelope_id, envelope)
+
+    a3_receipt = {
+        "receipt_id": f"RCP-A3-{uuid.uuid4().hex[:8]}",
+        "stage": "A3",
+        "ingress_mode": ingress_mode,
+        "operation_id": operation_id,
+        "first_commit_utc": sidecar_data["first_commit_utc"],
+        "producer_actor_id": producer_actor_id,
+        "a2_intake_ref": prepared_a2_intake_ref,
+        "submission_id": intake.get("submission_id"),
+        "sidecar_url": sidecar_url,
+        "sidecar_sha256": sidecar_sha,
+        "envelope_snapshot_sha256": env_snapshot_sha,
+        "observation_count": len(observations),
+    }
+    receipt_ref = store.put_artifact(a3_receipt["receipt_id"], a3_receipt)
+    envelope["receipt_refs"].append(receipt_ref)
+    env_ref = store.put_artifact(envelope_id, envelope)
+
+    result = {
+        "stage": "A3",
+        "ingress_mode": ingress_mode,
+        "operation_id": operation_id,
+        "observation_count": len(observations),
+        "sidecar_url": sidecar_url,
+        "sidecar_sha256": sidecar_sha,
+        "envelope_ref": env_ref,
+        "a3_receipt_ref": receipt_ref,
+        "a3_receipt": a3_receipt,
+    }
+    store._op_cache[operation_id] = result
+    return result
+
+
+def _run_self_tests() -> None:
+    from a1.a1_scout_compile import compile_certified_a1_disk
+    from a2.a2_dispatch_retrieve import A2DispatchHost
+
+    # 1. Duplicate JSON key rejection
+    try:
+        strict_json_loads('{"x": 1, "x": 2}')
+        raise AssertionError("Duplicate JSON key should have failed")
+    except MalformedSerializedInputError:
+        pass
+
+    with tempfile.TemporaryDirectory() as tmp:
+        store = ScoutArtifactStore(Path(tmp))
+        disk = compile_certified_a1_disk({
+            "soc_code": "43-9021", "soc_alternative": "15-1299",
+            "naics_code": "518210", "naics_alternative": "541690",
+            "zip_code": "48393", "max_miles": 20, "min_run": 5, "max_run": 15,
+        })
+        a2_res = A2DispatchHost().execute_dispatch(
+            disk, "RUN-A3", "DSP-1", "spark-a3",
+            candidate_postings=[{
+                "company": "DataCore MI", "title": "Coordinator", "location": "Wixom, MI",
+                "pay": None, "raw_posting": "Coordinator in Wixom MI.", "source_url": "https://jobs.example/1",
+            }],
+        )
+        intake_ref = adapt_a2_return_to_prepared_intake(store, disk, a2_res)
+
+        # Unauthenticated writer
+        try:
+            process_a3(store, intake_ref, DEFAULT_SCOUT_NAMESPACE_UUID, "op-bad", authenticated=False)
+            raise AssertionError("Unauthenticated writer should have failed")
+        except UnauthorizedWriterError:
+            pass
+
+        # Transport retry vs replay
+        t0 = datetime(2026, 11, 23, 19, 0, 0, tzinfo=timezone.utc)
+        r1 = process_a3(store, intake_ref, DEFAULT_SCOUT_NAMESPACE_UUID, "op-1", now_utc=t0)
+        r1_retry = process_a3(store, intake_ref, DEFAULT_SCOUT_NAMESPACE_UUID, "op-1", now_utc=t0)
+        assert r1 == r1_retry
+
+        r2 = process_a3(store, intake_ref, DEFAULT_SCOUT_NAMESPACE_UUID, "op-2", prior_a3_ref=r1["a3_receipt_ref"], now_utc=t0)
+        assert r2["a3_receipt"]["receipt_id"] != r1["a3_receipt"]["receipt_id"]
+        s1 = store.resolve_sidecar_url(r1["sidecar_url"], now_utc=t0)["data"]
+        s2 = store.resolve_sidecar_url(r2["sidecar_url"], now_utc=t0)["data"]
+        assert [o["observation_uuid"] for o in s1["observations"]] == [o["observation_uuid"] for o in s2["observations"]]
+
+        # 30-day expiry & retry-safe archive sweep
+        t_30 = t0 + timedelta(days=30)
+        assert store.resolve_sidecar_url(r1["sidecar_url"], now_utc=t_30)["outcome"] == "SIDECAR_EXPIRED"
+        moved1 = store.sweep_expired_sidecars(now_utc=t_30)
+        moved2 = store.sweep_expired_sidecars(now_utc=t_30)
+        assert len(moved1) == 2 and len(moved2) == 0
+        assert store.resolve_sidecar_url(r1["sidecar_url"], now_utc=t_30)["outcome"] == "SIDECAR_ARCHIVED"
+
+    print("ALL_A3_SELF_TESTS_PASSED")
+
+
+if __name__ == "__main__":
+    _run_self_tests()
+
+
+================================================================================
+FILE: Mara/A/a4/a4_integrity_freeze.py
+------
+"""MARA Leg A — Stage A4: Integrity, Reconciliation & Freeze (Scout_A4_A5_Build_Spec.md §2, §4).
+
+Recomputes A1/A2/A3 commitments (or OPERATOR_SUPPLIED_TEXT manual intake commitments),
+reconciles 1:1 observations and indexes via sidecar_url, blocks tampered/expired sidecars
+and forged cross-mode artifacts, and freezes SCOUT_A4_SUBMISSION_v1 (READY_FOR_A5 / INSPECTION_ONLY).
+Pure Python 3.12 stdlib only.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+import sys
+from typing import Any
+import uuid
+
+_PARENT = str(Path(__file__).resolve().parent.parent)
+if _PARENT not in sys.path:
+    sys.path.insert(0, _PARENT)
+
+from a3.a3_evidence_processor import (
+    INGRESS_MODE_AUTOMATED,
+    INGRESS_MODE_MANUAL,
+    VALID_INGRESS_MODES,
+    ScoutArtifactStore,
+)
+from common import canonical_json_sha256, utf8_sha256, utc_now_iso
+
+
+def verify_and_freeze(
+    store: ScoutArtifactStore,
+    a1_disk: dict[str, Any] | None,
+    a2_intake_ref: dict[str, Any],
+    a3_result: dict[str, Any],
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    failed_checks: list[str] = []
+
+    # 1. Recompute intake commitment and determine explicit ingress_mode
+    a2_intake = store.get_artifact(a2_intake_ref)
+    if canonical_json_sha256(a2_intake, exclude_top_key="intake_sha256") != a2_intake.get("intake_sha256"):
+        failed_checks.append("Intake intake_sha256 mismatch")
+
+    ingress_mode = a2_intake.get("ingress_mode", INGRESS_MODE_AUTOMATED)
+    if ingress_mode not in VALID_INGRESS_MODES:
+        failed_checks.append(f"Unsupported ingress_mode: {ingress_mode!r}")
+
+    # 2. Mode-specific upstream commitments (fail-closed; never forge A1/A2 artifacts)
+    if ingress_mode == INGRESS_MODE_AUTOMATED:
+        if a1_disk is None:
+            failed_checks.append("Missing A1 disk for A1_A2_AUTOMATED ingress")
+        elif canonical_json_sha256(a1_disk, exclude_top_key="disk_sha256") != a1_disk.get("disk_sha256"):
+            failed_checks.append("A1 disk_sha256 mismatch")
+    elif ingress_mode == INGRESS_MODE_MANUAL:
+        if a1_disk is not None:
+            failed_checks.append("Unexpected A1 disk supplied for OPERATOR_SUPPLIED_TEXT ingress")
+        for forged_key in ("disk_id", "disk_sha256", "dispatch_id", "runner_id", "execution_status"):
+            if a2_intake.get(forged_key) is not None:
+                failed_checks.append(f"Forged A1/A2 field {forged_key!r} present in manual intake")
+        raw_sub_ref = a2_intake.get("raw_submission_ref")
+        if not raw_sub_ref:
+            failed_checks.append("Missing raw_submission_ref for OPERATOR_SUPPLIED_TEXT ingress")
+        else:
+            raw_sub = store.get_artifact(raw_sub_ref)
+            raw_text = raw_sub.get("raw_posting")
+            if raw_sub.get("source_kind") != INGRESS_MODE_MANUAL:
+                failed_checks.append("Manual raw submission source_kind mismatch")
+            if not isinstance(raw_text, str) or not raw_text.strip():
+                failed_checks.append("Manual raw submission missing raw_posting")
+            elif not (
+                utf8_sha256(raw_text)
+                == raw_sub.get("raw_posting_sha256")
+                == a2_intake.get("raw_posting_sha256")
+            ):
+                failed_checks.append("Manual raw_posting SHA-256 mismatch (tampered submission)")
+            else:
+                parsed = a2_intake.get("parsed_records", [])
+                if len(parsed) != 1 or parsed[0].get("raw_posting") != raw_text:
+                    failed_checks.append("Manual parsed_record raw_posting mismatch vs raw submission")
+
+    # 3. Resolve sidecar strictly via sidecar_url in Traveling Envelope
+    envelope = store.get_artifact(a3_result["envelope_ref"])
+    if envelope.get("ingress_mode", INGRESS_MODE_AUTOMATED) != ingress_mode:
+        failed_checks.append("Envelope ingress_mode mismatch vs intake")
+    if ingress_mode == INGRESS_MODE_MANUAL and envelope.get("disk_id") is not None:
+        failed_checks.append("Unexpected disk_id on manual Traveling Envelope")
+
+    sidecar_url = envelope.get("sidecar_url")
+    if not sidecar_url:
+        failed_checks.append("Missing sidecar_url in Traveling Envelope")
+        sidecar_res = {"outcome": "SIDECAR_MISSING", "data": None}
+    else:
+        sidecar_res = store.resolve_sidecar_url(sidecar_url, now_utc=now_utc)
+        if sidecar_res["outcome"] != "ACTIVE":
+            failed_checks.append(f"Sidecar unavailable: {sidecar_res['outcome']}")
+
+    sidecar = sidecar_res.get("data")
+    if sidecar is not None:
+        if canonical_json_sha256(sidecar) != envelope.get("sidecar_sha256"):
+            failed_checks.append("Sidecar SHA-256 mismatch (tampered sidecar)")
+        if canonical_json_sha256(sidecar) != a3_result["a3_receipt"].get("sidecar_sha256"):
+            failed_checks.append("A3 receipt sidecar_sha256 mismatch")
+
+        # 1:1 observation & index reconciliation
+        obs_list = sidecar.get("observations", [])
+        parsed = a2_intake.get("parsed_records", [])
+        if len(obs_list) != len(parsed):
+            failed_checks.append("Observation count mismatch vs intake")
+        by_uuid = sidecar.get("indexes", {}).get("by_observation_uuid", {})
+        if len(by_uuid) != len(obs_list):
+            failed_checks.append("Index by_observation_uuid count mismatch")
+        for idx, (obs, orig_rec) in enumerate(zip(obs_list, parsed)):
+            if obs.get("record_index") != idx:
+                failed_checks.append(f"record_index mismatch at {idx}")
+            if by_uuid.get(obs.get("observation_uuid")) != idx:
+                failed_checks.append(f"UUID index mismatch at {idx}")
+            if obs.get("preserved_parsed_payload") != orig_rec:
+                failed_checks.append(f"Payload mismatch vs intake source at {idx}")
+
+    if failed_checks:
+        blocked_receipt = {
+            "stage": "A4",
+            "ingress_mode": ingress_mode,
+            "status": "BLOCKED",
+            "failed_checks": failed_checks,
+            "timestamp": utc_now_iso(),
+        }
+        return {
+            "status": "BLOCKED",
+            "a4_submission_ref": None,
+            "blocked_receipt": blocked_receipt,
+        }
+
+    # Freeze snapshot
+    submission_id = f"SUB-A4-{uuid.uuid4().hex[:8]}"
+    envelope["stage_state"] = "READY_FOR_A5"
+    frozen_env_ref = store.put_artifact(f"{envelope['envelope_id']}_a4_frozen", envelope)
+
+    submission = {
+        "schema_version": "SCOUT_A4_SUBMISSION_v1",
+        "submission_id": submission_id,
+        "ingress_mode": ingress_mode,
+        "manual_submission_id": a2_intake.get("submission_id"),
+        "status": "READY_FOR_A5",
+        "mode": "INSPECTION_ONLY",
+        "disk_id": a1_disk["disk_id"] if a1_disk is not None else None,
+        "disk_sha256": a1_disk["disk_sha256"] if a1_disk is not None else None,
+        "run_id": a2_intake["run_id"],
+        "a2_intake_ref": a2_intake_ref,
+        "a3_receipt_ref": a3_result["a3_receipt_ref"],
+        "producer_actor_id": envelope["producer_actor_id"],
+        "sidecar_url": sidecar_url,
+        "sidecar_sha256": envelope["sidecar_sha256"],
+        "frozen_envelope_ref": frozen_env_ref,
+        "record_count": len(sidecar["observations"]),
+        "timestamp": utc_now_iso(),
+    }
+    submission["submission_sha256"] = canonical_json_sha256(submission, exclude_top_key="submission_sha256")
+    sub_ref = store.put_artifact(submission_id, submission)
+    return {
+        "status": "READY_FOR_A5",
+        "a4_submission_ref": sub_ref,
+        "submission": submission,
+    }
+
+
+================================================================================
+FILE: Mara/A/verify_a3_a4_manual.py
+------
+"""Standalone pure-stdlib verifier for OPERATOR_SUPPLIED_TEXT manual ingress (A3 + A4).
+
+Requires only Python stdlib + Mara/A/common.py + a3_evidence_processor.py + a4_integrity_freeze.py.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+A_ROOT = Path(__file__).resolve().parent
+if str(A_ROOT) not in sys.path:
+    sys.path.insert(0, str(A_ROOT))
+
+from a3.a3_evidence_processor import (
+    A3ProcessingError,
+    INGRESS_MODE_AUTOMATED,
+    INGRESS_MODE_MANUAL,
+    ScoutArtifactStore,
+    adapt_manual_submission_to_prepared_intake,
+    process_a3,
+)
+from a4.a4_integrity_freeze import verify_and_freeze
+from common import (
+    DEFAULT_SCOUT_NAMESPACE_UUID,
+    atomic_write_json,
+    canonical_json_sha256,
+    strict_json_loads,
+    utf8_sha256,
+)
+
+RAW_POSTING = (
+    "Principal Telemetry Architect - Northbridge Civic Grid\n"
+    "Lead multi-region operational telemetry ingestion and deterministic approval ledgers."
+)
+
+
+class TestManualIngressA3A4(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="mara_a3_a4_manual_")
+        self.store = ScoutArtifactStore(Path(self._tmp.name) / "store")
+        self.t0 = datetime(2026, 12, 8, 8, 0, 0, tzinfo=timezone.utc)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_01_manual_submission_without_metadata_passes_a3_and_a4(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store,
+            raw_posting=RAW_POSTING,
+            run_id="RUN-MAN-001",
+            now_utc=self.t0,
+        )
+        intake = self.store.get_artifact(intake_ref)
+        self.assertEqual(intake["ingress_mode"], INGRESS_MODE_MANUAL)
+        self.assertIsNone(intake["disk_id"])
+        self.assertIsNone(intake["dispatch_id"])
+        self.assertEqual(intake["raw_posting_sha256"], utf8_sha256(RAW_POSTING))
+
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-MAN-1",
+            producer_actor_id="operator-manual-ingress",
+            now_utc=self.t0,
+        )
+        self.assertEqual(a3_res["ingress_mode"], INGRESS_MODE_MANUAL)
+        self.assertEqual(a3_res["observation_count"], 1)
+
+        sidecar = self.store.resolve_sidecar_url(a3_res["sidecar_url"], now_utc=self.t0)["data"]
+        obs = sidecar["observations"][0]
+        self.assertIsNone(obs["source_url"])
+        self.assertEqual(obs["preserved_parsed_payload"]["raw_posting"], RAW_POSTING)
+        self.assertIsNone(sidecar["lineage"]["disk_id"])
+
+        a4_res = verify_and_freeze(self.store, None, intake_ref, a3_res, now_utc=self.t0)
+        self.assertEqual(a4_res["status"], "READY_FOR_A5")
+        self.assertEqual(a4_res["submission"]["ingress_mode"], INGRESS_MODE_MANUAL)
+        self.assertIsNone(a4_res["submission"]["disk_id"])
+        self.assertIsNone(a4_res["submission"]["disk_sha256"])
+
+    def test_02_manual_submission_preserves_optional_metadata_verbatim(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store,
+            raw_posting=RAW_POSTING,
+            run_id="RUN-MAN-002",
+            company="Northbridge Civic Grid",
+            title="Principal Telemetry Architect",
+            source_url="https://careers.northbridge.example/418",
+            location="Seattle, WA",
+            pay=None,
+            now_utc=self.t0,
+        )
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-MAN-2",
+            producer_actor_id="operator-manual-ingress",
+            now_utc=self.t0,
+        )
+        sidecar = self.store.resolve_sidecar_url(a3_res["sidecar_url"], now_utc=self.t0)["data"]
+        payload = sidecar["observations"][0]["preserved_parsed_payload"]
+        self.assertEqual(payload["company"], "Northbridge Civic Grid")
+        self.assertEqual(payload["source_url"], "https://careers.northbridge.example/418")
+        self.assertIsNone(payload["pay"])
+        self.assertFalse(payload["missing_url_exception"])
+
+    def test_03_empty_raw_posting_rejected(self) -> None:
+        with self.assertRaises(A3ProcessingError):
+            adapt_manual_submission_to_prepared_intake(self.store, raw_posting="  \n\t ")
+
+    def test_04_forged_a1_disk_blocked_at_a4(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store, raw_posting=RAW_POSTING, run_id="RUN-MAN-004", now_utc=self.t0
+        )
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-MAN-4",
+            producer_actor_id="operator-manual-ingress",
+            now_utc=self.t0,
+        )
+        forged_disk = {"disk_id": "FORGED-DISK", "certification": "FAKE"}
+        forged_disk["disk_sha256"] = canonical_json_sha256(forged_disk, exclude_top_key="disk_sha256")
+        a4_res = verify_and_freeze(self.store, forged_disk, intake_ref, a3_res, now_utc=self.t0)
+        self.assertEqual(a4_res["status"], "BLOCKED")
+
+    def test_05_forged_a1_a2_fields_on_manual_intake_rejected_at_a3(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store, raw_posting=RAW_POSTING, run_id="RUN-MAN-005", now_utc=self.t0
+        )
+        intake = self.store.get_artifact(intake_ref)
+        intake["disk_id"] = "FORGED-DISK"
+        intake["intake_sha256"] = canonical_json_sha256(intake, exclude_top_key="intake_sha256")
+        atomic_write_json(Path(intake_ref["path"]), intake)
+        with self.assertRaises(A3ProcessingError):
+            process_a3(
+                self.store,
+                intake_ref,
+                namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+                operation_id="OP-MAN-5",
+                producer_actor_id="operator-manual-ingress",
+                now_utc=self.t0,
+            )
+
+    def test_06_tampered_raw_submission_blocked_at_a4(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store, raw_posting=RAW_POSTING, run_id="RUN-MAN-006", now_utc=self.t0
+        )
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-MAN-6",
+            producer_actor_id="operator-manual-ingress",
+            now_utc=self.t0,
+        )
+        intake = self.store.get_artifact(intake_ref)
+        raw_path = Path(intake["raw_submission_ref"]["path"])
+        raw_sub = strict_json_loads(raw_path.read_text(encoding="utf-8"))
+        raw_sub["raw_posting"] = "TAMPERED POSTING"
+        atomic_write_json(raw_path, raw_sub)
+
+        a4_res = verify_and_freeze(self.store, None, intake_ref, a3_res, now_utc=self.t0)
+        self.assertEqual(a4_res["status"], "BLOCKED")
+
+    def test_07_tampered_sidecar_blocked_at_a4(self) -> None:
+        intake_ref = adapt_manual_submission_to_prepared_intake(
+            self.store, raw_posting=RAW_POSTING, run_id="RUN-MAN-007", now_utc=self.t0
+        )
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-MAN-7",
+            producer_actor_id="operator-manual-ingress",
+            now_utc=self.t0,
+        )
+        sc_path = Path(self.store.resolve_sidecar_url(a3_res["sidecar_url"], now_utc=self.t0)["path"])
+        sc = strict_json_loads(sc_path.read_text(encoding="utf-8"))
+        sc["observations"][0]["preserved_parsed_payload"]["raw_posting"] = "TAMPERED"
+        atomic_write_json(sc_path, sc)
+
+        a4_res = verify_and_freeze(self.store, None, intake_ref, a3_res, now_utc=self.t0)
+        self.assertEqual(a4_res["status"], "BLOCKED")
+
+    def test_08_automated_mode_missing_a1_disk_blocked_at_a4(self) -> None:
+        raw_a2 = {"run_id": "RUN-AUTO-1", "records": [], "execution_status": "NO_MATCH"}
+        raw_ref = self.store.put_artifact("raw_a2_auto_1", raw_a2)
+        intake = {
+            "destination": "A3",
+            "state": "PREPARED",
+            "ingress_mode": INGRESS_MODE_AUTOMATED,
+            "disk_id": "DISK-1",
+            "cartridge_id": "CART-1",
+            "payload_id": "PAY-1",
+            "disk_sha256": "0" * 64,
+            "run_id": "RUN-AUTO-1",
+            "dispatch_id": "DSP-1",
+            "runner_id": "RUNNER-1",
+            "execution_status": "NO_MATCH",
+            "raw_return_ref": raw_ref,
+            "parsed_records": [],
+            "blockers": [],
+        }
+        intake["intake_sha256"] = canonical_json_sha256(intake, exclude_top_key="intake_sha256")
+        intake_ref = self.store.put_artifact("a2_intake_auto_1", intake)
+        a3_res = process_a3(
+            self.store,
+            intake_ref,
+            namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
+            operation_id="OP-AUTO-1",
+            now_utc=self.t0,
+        )
+        a4_res = verify_and_freeze(self.store, None, intake_ref, a3_res, now_utc=self.t0)
+        self.assertEqual(a4_res["status"], "BLOCKED")
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestManualIngressA3A4)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    print(json.dumps({"tests_run": result.testsRun, "passed": result.wasSuccessful()}))
+    if not result.wasSuccessful():
+        sys.exit(1)
+    print("ALL_MANUAL_A3_A4_VERIFICATION_TESTS_PASSED")

@@ -1,0 +1,39 @@
+Windows clean extraction. Python 3.12.14. Workbench and A2 were not invoked.
+> python -I -B Mara/A/a1/a1_scout_compile.py
+Exit code: 0
+ALL_A1_ACCEPTANCE_TESTS_PASSED
+
+> python -I -B verify_extraction.py
+Exit code: 0
+PASS: imported compiler, normalized Disk, independent SHA-256 and five rejection cases
+{
+  "disk_id": "DISK-EXTRACTION",
+  "cartridge_id": "CART-RUN1",
+  "payload_id": "PAY-RUN1",
+  "certification": "CERTIFIED_A1_STANDALONE_v1",
+  "assigned_agent_id": "VERIFY",
+  "candidate_blind": true,
+  "search_params_10": {
+    "soc_code": "43-9021",
+    "soc_alternative": "",
+    "naics_code": "518210",
+    "naics_alternative": "",
+    "zip_code": "48393",
+    "max_miles": 20,
+    "min_run": 5,
+    "max_run": 15,
+    "anti_pattern": null,
+    "collect_all_criteria_for_anti_pattern": false
+  },
+  "behavioral_instructions_tab02": {
+    "identity": "SDNA Scout Agent",
+    "mission": "Search, retrieve, and return job postings within supplied JSON parameters only.",
+    "candidate_blind": true,
+    "soc_naics_non_exclusion": true,
+    "never_fabricate_codes": true,
+    "unpublished_classification_discovery": "ALLOW_EXPANSION"
+  },
+  "compiled_at": "2026-12-06T18:10:23Z",
+  "disk_sha256": "1f15bccadf1f72a95bed81458d717f02a75086d30ce05dd3b209aeb3b5f0364b"
+}
+

@@ -1,0 +1,32 @@
+# MARA — Serialized Python Module Admission (Explicit Path Mapping Override)
+
+Protocol: MARA-MTP-001
+Scope: Python files under `Mara/A/` ONLY.
+Do NOT modify `src/`, `server.ts`, `package.json`, or any existing A1 files (`Mara/A/a1/*`, `Mara/A/common.py`).
+Do NOT build UI components, API routes, or mock data in this step.
+
+## 1. Reconstruct Using This Exact Filename Mapping
+The accompanying v3.1 serialized TXT contains the exact Python sources under `.txt` export names. Strip serialization delimiters, convert CRLF to LF, and write ONLY these 3 files verbatim with zero code edits:
+
+- `FILE: MARA Leg A — Stage A3 Inbound Stagi.txt`  ->  `Mara/A/a3/a3_evidence_processor.py`
+- `FILE: MARA Leg A — Stage A4 Integrity-Re.txt`   ->  `Mara/A/a4/a4_integrity_freeze.py`
+- `FILE: Standalone pure-stdlib verifier for.txt`  ->  `Mara/A/verify_a3_a4_manual.py`
+
+Do NOT write or execute these two files from the bundle:
+- `Tests OPERATOR_SUPPLIED_TEXT manual.txt` (pytest/A5 suite reserved for local environment)
+- `patch MARA — Serialized Python Module A.txt` (duplicate instruction copy)
+
+Verify `Mara/A/common.py` is present and unchanged (expected SHA-256: `3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939`). If missing or mismatched, stop and report BLOCKED.
+
+## 2. Execute Pure-Stdlib Verification
+Run:
+- `python3 -I -B Mara/A/verify_a3_a4_manual.py`
+- `sha256sum Mara/A/common.py Mara/A/a3/a3_evidence_processor.py Mara/A/a4/a4_integrity_freeze.py Mara/A/verify_a3_a4_manual.py`
+
+## 3. Return Requirements
+Return ONLY:
+1. Confirmation that `src/` and A1 files were untouched.
+2. Exact SHA-256 checksums of the 4 Python files above.
+3. Raw stdout/stderr of `python3 -I -B Mara/A/verify_a3_a4_manual.py` (must show 8 tests passing and `ALL_MANUAL_A3_A4_VERIFICATION_TESTS_PASSED`).
+
+Stop immediately after verification. Wait for operator authorization before wiring the Manual Ingress -> A3 UI.

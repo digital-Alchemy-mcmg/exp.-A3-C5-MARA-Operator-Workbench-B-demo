@@ -1,0 +1,5 @@
+# MARA Local Locked Dependency Manifest
+# Runtime: Python 3.12.x standard library ONLY (0 external packages required to run the application).
+# Verified test harness version:
+pytest==9.2.0
+pluggy==1.7.0

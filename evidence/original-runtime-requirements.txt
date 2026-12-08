@@ -1,0 +1,6 @@
+# MARA Local Runtime Requirements
+# All runtime modules (Leg A, Leg B, Leg C, B<->C/A->B->C integration, and Local UI Server)
+# use Python 3.12 standard library ONLY (zero third-party runtime dependencies).
+#
+# Optional test-runner dependency (only needed to run pytest suites):
+# pytest>=8.0,<10.0

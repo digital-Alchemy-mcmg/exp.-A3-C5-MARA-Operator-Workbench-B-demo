@@ -1,0 +1,47 @@
+{
+  "schema_version": "PILLAR_A_VERIFICATION_REPORT_v1",
+  "all_passed": true,
+  "passed": 6,
+  "total": 6,
+  "cases": [
+    {
+      "case": "case_01_valid_accept_reject_hold",
+      "passed": true,
+      "accepted_count": 2,
+      "promoted_job_uuid": "a7e8b68d-50bb-516d-9c33-198478f6e828"
+    },
+    {
+      "case": "case_02_a3_retry_and_replay_idempotency",
+      "passed": true,
+      "job_uuid_count": 5
+    },
+    {
+      "case": "case_03_a2_three_route_fallback_and_no_fabrication",
+      "passed": true,
+      "selected_route": "DIRECT_HTTP",
+      "blocker_count": 2
+    },
+    {
+      "case": "case_04_a4_tampered_sidecar_blocked",
+      "passed": true,
+      "a4_status": "BLOCKED"
+    },
+    {
+      "case": "case_05_a3_30_day_utc_expiry_archived",
+      "passed": true,
+      "gate_status": "BLOCKED",
+      "sidecar_access_outcome": "SIDECAR_ARCHIVED"
+    },
+    {
+      "case": "case_06_adversarial_security_and_collusion_checks",
+      "passed": true,
+      "checks": [
+        "duplicate_keys",
+        "missing_namespace",
+        "unauthenticated_writer",
+        "a3_a5_collusion"
+      ]
+    }
+  ],
+  "report_sha256": "2e3098eb617e267576a45e1a260e0b827d624f5e6a654117403e61ca29bdac24"
+}
