@@ -311,6 +311,7 @@ export function ChamberWorkspace({
             onA3StatusLoaded={onA3StatusLoaded}
         onB1StatusLoaded={onB1StatusLoaded}
       onB2StatusLoaded={onB2StatusLoaded}
+        b2ServerStatus={b2ServerStatus}
           />
         )}
       </div>

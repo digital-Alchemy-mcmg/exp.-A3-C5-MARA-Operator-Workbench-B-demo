@@ -3,6 +3,7 @@ import {
   AdmittedPosting,
   B1DecoupleDraft,
   B1ServerStatus,
+  B2ServerStatus,
   ChamberId,
   ChamberRuntime,
   PostingIntakeDraft,
@@ -13,6 +14,7 @@ import {
   ModuleRuntimeStatusNotices,
   RunningModuleProgressCard,
 } from './ModuleOutputRenderer';
+import B2DispatchPrepPanel from './B2DispatchPrepPanel';
 
 interface MaraViewsProps {
   chamberId: ChamberId;
@@ -29,6 +31,8 @@ interface MaraViewsProps {
   onAdmitPosting: () => void;
   b1DecoupleDraft: B1DecoupleDraft;
   b1ServerStatus: B1ServerStatus | null;
+  b1Runtime: ChamberRuntime;
+  b2ServerStatus: B2ServerStatus | null;
   onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
   onLoadB1Lineage: () => void;
 }
@@ -48,6 +52,8 @@ export function MaraViews({
   onAdmitPosting,
   b1DecoupleDraft,
   b1ServerStatus,
+  b1Runtime,
+  b2ServerStatus,
   onUpdateB1DecoupleDraft,
   onLoadB1Lineage,
 }: MaraViewsProps) {
@@ -480,6 +486,67 @@ export function MaraViews({
     );
   }
 
+  if (chamberId === "B2") {
+    const b2HasCompleted =
+      runtime.status === "held" ||
+      runtime.status === "awaiting_approval" ||
+      runtime.status === "approved" ||
+      runtime.status === "rejected" ||
+      runtime.status === "checkin_failed";
+    const b2BridgeReady = Boolean(
+      b2ServerStatus?.ok &&
+        b2ServerStatus.runtimeCompatible &&
+        b2ServerStatus.sourceIntegrity.commonScriptMatched &&
+        b2ServerStatus.sourceIntegrity.b1ScriptMatched &&
+        b2ServerStatus.sourceIntegrity.b2ScriptMatched,
+    );
+    return (
+      <div>
+        <div className="rounded-md border border-slate-200 bg-white p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[15px] font-semibold text-slate-950">B2 target tree intake</h3>
+              <p className="mt-0.5 text-[13px] text-slate-700">
+                B2 builds the Parachute target tree from the sealed B1 envelope. Candidate-blind: B2 never reads raw posting text or candidate fields.
+              </p>
+            </div>
+            <div className="text-[13px] font-semibold">
+              {b2ServerStatus === null ? (
+                <span className="text-slate-700">Bridge not probed yet</span>
+              ) : b2ServerStatus.ok && b2BridgeReady ? (
+                <span className="inline-flex items-center gap-1.5 text-emerald-800">
+                  <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                  B2 bridge connected
+                </span>
+              ) : (
+                <span className="text-red-700">B2 bridge unavailable</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="mt-4">
+          <B2DispatchPrepPanel b1Runtime={b1Runtime} b2Runtime={runtime} b2ServerStatus={b2ServerStatus} />
+        </div>
+        {b2HasCompleted ? (
+          <div className="mt-4">
+            <ModuleOutputRenderer
+              runtime={runtime}
+              emptyTitle="No target tree returned"
+              emptyDescription="No MARA target-tree service is connected. Fields remain empty until a connected module returns the Parachute tree."
+            />
+          </div>
+        ) : (
+          <div className="mt-6 rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-[13px] text-slate-700">
+            {runtime.status === "hung"
+              ? "Execution hung before the target tree returned. Use Retry above."
+              : runtime.status === "running"
+                ? "B2 is building the Parachute target tree."
+                : "B2 has not run yet. Start B2 from the B2 row when the gate above is green."}
+          </div>
+        )}
+      </div>
+    );
+  }
   if (runtime.status === 'running') {
     return <RunningModuleProgressCard runtime={runtime} />;
   }

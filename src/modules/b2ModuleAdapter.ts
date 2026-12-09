@@ -221,18 +221,22 @@ function buildB2VerificationChecks(
 
   checks.push({
     id: 'frozen-tree-digest',
+        expected: 'Computed frozen_tree_sha256 equals the runner-reported digest',
+        evidence: 'B2 execute response frozen_tree_sha256',
     label: 'Frozen tree digest matches the runner-reported digest',
     status:
       result.frozen_tree_sha256 === data.frozen_tree_sha256 ? 'pass' : 'fail',
-    detail: `frozen_tree_sha256 ${result.frozen_tree_sha256.slice(0, 16)}…`,
+    observed: `frozen_tree_sha256 ${result.frozen_tree_sha256.slice(0, 16)}…`,
   });
 
   checks.push({
     id: 'node-count',
+        expected: 'Tree node count equals the receipt node_count',
+        evidence: 'B2 execute response receipt node_count',
     label: 'Parachute node count matches the B2 receipt',
     status:
       result.nodes.length === result.receipt.node_count ? 'pass' : 'fail',
-    detail: `${result.nodes.length} node(s); the receipt counts ${result.receipt.node_count}.`,
+    observed: `${result.nodes.length} node(s); the receipt counts ${result.receipt.node_count}.`,
   });
 
   const badAddress = result.nodes.find(
@@ -240,9 +244,11 @@ function buildB2VerificationChecks(
   );
   checks.push({
     id: 'parachute-addresses',
+        expected: 'Every parachute node carries a valid address',
+        evidence: 'B2 target tree node addresses',
     label: 'All nodes carry Parachute addresses (1.n hard, 2.n soft)',
     status: badAddress ? 'fail' : 'pass',
-    detail: badAddress
+    observed: badAddress
       ? `Node ${badAddress.node_id} has address ${badAddress.address}.`
       : `${result.nodes.length} node(s) addressed.`,
   });
@@ -258,26 +264,32 @@ function buildB2VerificationChecks(
   );
   checks.push({
     id: 'classification-weight',
+        expected: 'Every node has a valid classification and weight',
+        evidence: 'B2 target tree node classification and weight',
     label:
       'Classification/weight pairs are consistent (HARD_CORE/CRITICAL_STAR, ORGANIZATIONAL/STRONG_TILDE)',
     status: badPair ? 'fail' : 'pass',
-    detail: badPair
+    observed: badPair
       ? `Node ${badPair.node_id} is ${badPair.classification}/${badPair.weight}.`
       : 'All pairs consistent.',
   });
 
   checks.push({
     id: 'b3-ready-false-before-approval',
+        expected: 'b3_ready is false before approval',
+        evidence: 'B2 execute response b3_ready',
     label: 'PASS is unapproved and staged local (b3_ready false, sealed false)',
     status: data.b3_ready === false && data.sealed === false ? 'pass' : 'fail',
-    detail: `b3_ready ${String(data.b3_ready)}; sealed ${String(data.sealed)}.` ,
+    observed: `b3_ready ${String(data.b3_ready)}; sealed ${String(data.sealed)}.` ,
   });
 
   checks.push({
     id: 'upstream-sealed-b1',
+        expected: 'B1 result digest equals the sealed B1 envelope digest',
+        evidence: 'Sealed B1 envelope b1_result_sha256',
     label: 'B2 was built from a sealed B1 (approved) with a recorded B1 digest',
     status: input.b1Sealed && Boolean(input.b1ResultSha256) ? 'pass' : 'fail',
-    detail: input.b1ResultSha256
+    observed: input.b1ResultSha256
       ? `b1_result_sha256 ${input.b1ResultSha256.slice(0, 16)}…`
       : 'No B1 result digest was recorded.',
   });
@@ -288,9 +300,11 @@ function buildB2VerificationChecks(
     'candidate_id' in result || 'candidateId' in result;
   checks.push({
     id: 'raw-text-blindness',
+        expected: 'B2 result carries no raw posting or candidate fields',
+        evidence: 'B2 execute response field keys',
     label: 'B2 result carries no raw posting text and no candidate data',
     status: !hasRawPostingKey && !hasCandidateKey ? 'pass' : 'fail',
-    detail: hasRawPostingKey || hasCandidateKey
+    observed: hasRawPostingKey || hasCandidateKey
       ? 'The B2 result exposes raw posting or candidate fields.'
       : 'Only digests, node labels and matched spans are carried.',
   });
@@ -304,11 +318,10 @@ function buildB2HumanPreview(
 ): ChamberOutputPreview {
   const result = data.b2_result;
   return {
+  kind: 'composite',
     title: 'B2 Target Tree — Parachute (candidate-blind)',
-    subtitle: `Run ${result.run_id} · target ${result.target_id} · ${result.nodes.length} node(s) · state ${data.status} · b3_ready ${String(data.b3_ready)}`,
-    sections: [
+    blocks: [
       {
-        id: 'summary',
         title: 'B2 receipt',
         kind: 'table',
         columns: ['Field', 'Value'],
@@ -329,7 +342,6 @@ function buildB2HumanPreview(
         ],
       },
       {
-        id: 'tree',
         title: 'Parachute target tree',
         kind: 'table',
         columns: [
@@ -353,11 +365,11 @@ function buildB2HumanPreview(
           node.source_trace.source_excerpt,
         ]),
       },
-    ],
-    summaryLines: [
+    { kind: 'text', title: 'B2 summary', text: [
       `B2 ${data.status} — ${result.nodes.length} Parachute node(s) (${result.receipt.hard_core_count} hard core, ${result.receipt.organizational_count} organizational).`,
       `Frozen tree digest ${result.frozen_tree_sha256.slice(0, 16)}…`,
       'Candidate-blind: B2 read only the sealed B1 envelope and result; no raw posting text and no candidate data are carried.',
+    ].join(' ') },
     ],
   };
 }
@@ -370,32 +382,26 @@ export const b2ModuleAdapter: ChamberModuleAdapter = {
   requiredDependencies: [
     {
       id: 'dep-python-runtime',
-      kind: 'host_service',
+      kind: 'external_service',
       name: 'Host Python bridge',
-      description:
-        'The host Python 3.12 runtime that runs b2_target_tree.py (POST /api/chambers/b2/execute).',
       requiredVersion: 'Python 3.12.x',
     },
     {
       id: 'dep-b2-source',
-      kind: 'file_reference',
+      kind: 'module',
       name: 'B2 target tree source (Python)',
-      description: 'Mara/B/b2/b2_target_tree.py — the untouched B2 module.',
       requiredVersion: `sha256:${EXPECTED_B2_SOURCE_SHA256}`,
     },
     {
       id: 'dep-b1-source',
-      kind: 'file_reference',
+      kind: 'module',
       name: 'B1 decouple source (Python)',
-      description:
-        'Mara/B/b1/b1_decouple.py — the sealed B1 module B2 reads from.',
       requiredVersion: `sha256:${EXPECTED_B1_SOURCE_SHA256}`,
     },
     {
       id: 'dep-common-source',
-      kind: 'file_reference',
+      kind: 'module',
       name: 'B shared common source (Python)',
-      description: 'Mara/B/common.py — the shared B-leg error and JSON helpers.',
       requiredVersion: `sha256:${EXPECTED_B_COMMON_SHA256}`,
     },
   ],
@@ -425,10 +431,10 @@ export const b2ModuleAdapter: ChamberModuleAdapter = {
     const stage = (message: string) => {
       if (typeof callbacks.onEvent === 'function') {
         callbacks.onEvent({
-          type: 'progress',
+          level: 'info',
+        stage: 'target_tree',
           message,
-          detail: 'B2 target tree (Python 3.12)',
-          at: new Date().toISOString(),
+          details: 'B2 target tree (Python 3.12)',
         });
       }
     };
@@ -468,9 +474,8 @@ export const b2ModuleAdapter: ChamberModuleAdapter = {
           const failure = data as B2ExecuteFailureResponse;
           if (callbacks.onFailure) {
             callbacks.onFailure({
-              errorType: failure.errorType ?? 'B2RunnerError',
+              code: failure.errorType ?? 'B2RunnerError',
               message: failure.message || 'B2 runner failed.',
-              blockers: [failure.message || 'B2 runner failed.'],
               stage: 'B2 target tree',
             });
           }
@@ -518,7 +523,7 @@ export const b2ModuleAdapter: ChamberModuleAdapter = {
               failedChecks.length > 0 ? 'failed' : 'verified',
             receipt: success.frozen_tree_sha256,
             blockers: failedChecks.map(
-              (check) => `${check.id}: ${check.detail ?? check.label}`,
+              (check) => `${check.id}: ${check.observed ?? check.label}`,
             ),
             checks,
           },
@@ -529,11 +534,8 @@ export const b2ModuleAdapter: ChamberModuleAdapter = {
       } catch (err) {
         if (callbacks.onFailure) {
           callbacks.onFailure({
-            errorType: 'B2RunnerError',
+            code: 'B2RunnerError',
             message: err instanceof Error ? err.message : 'B2 runner failed.',
-            blockers: [
-              err instanceof Error ? err.message : 'B2 runner failed.',
-            ],
             stage: 'B2 target tree',
           });
         }
