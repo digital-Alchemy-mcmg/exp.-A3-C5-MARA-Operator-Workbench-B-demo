@@ -8,6 +8,8 @@ import {
 } from '../engine/workflowEngine';
 import {
   A3ServerStatus,
+  B1DecoupleDraft,
+  B1ServerStatus,
   ChamberId,
   ChamberModuleRegistry,
   FlowId,
@@ -40,6 +42,11 @@ interface FlowAccordionProps {
   onUpdateScoutCriteria: (patch: Partial<ScoutSearchCriteria>) => void;
   onUpdateManualJobIngressDraft: (patch: Partial<ManualJobIngressDraft>) => void;
   onA3StatusLoaded: (status: A3ServerStatus) => void;
+  b1DecoupleDraft: B1DecoupleDraft;
+  b1ServerStatus: B1ServerStatus | null;
+  onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
+  onLoadB1Lineage: () => void;
+  onB1StatusLoaded: (status: B1ServerStatus) => void;
 }
 
 export function FlowAccordion({
@@ -62,6 +69,11 @@ export function FlowAccordion({
   onUpdateScoutCriteria,
   onUpdateManualJobIngressDraft,
   onA3StatusLoaded,
+  b1DecoupleDraft,
+  b1ServerStatus,
+  onUpdateB1DecoupleDraft,
+  onLoadB1Lineage,
+  onB1StatusLoaded,
 }: FlowAccordionProps) {
   return (
     <div className="space-y-4">
@@ -212,6 +224,11 @@ export function FlowAccordion({
               onUpdateScoutCriteria={onUpdateScoutCriteria}
               onUpdateManualJobIngressDraft={onUpdateManualJobIngressDraft}
               onA3StatusLoaded={onA3StatusLoaded}
+        b1DecoupleDraft={b1DecoupleDraft}
+        b1ServerStatus={b1ServerStatus}
+        onUpdateB1DecoupleDraft={onUpdateB1DecoupleDraft}
+        onLoadB1Lineage={onLoadB1Lineage}
+        onB1StatusLoaded={onB1StatusLoaded}
             />
           </section>
         );
