@@ -1,0 +1,6 @@
+    const withB1 = mode === 'supplied_job' && prev.b1ServerStatus
+      ? setB1ServerStatus(withA3, prev.b1ServerStatus)
+      : withA3;
+    return mode === 'supplied_job' && prev.b2ServerStatus
+      ? setB2ServerStatus(withB1, prev.b2ServerStatus)
+      : withB1;
