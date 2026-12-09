@@ -5,6 +5,7 @@ import {
   AdmittedPosting,
   B1DecoupleDraft,
   B1ServerStatus,
+  B2ServerStatus,
   ChamberAttemptRecord,
   ChamberEgressSnapshot,
   ChamberExecutionEvent,
@@ -154,6 +155,7 @@ export function createInitialState(entryMode: EntryMode = 'supplied_job'): Workf
       lineage: 'direct',
     },
     b1ServerStatus: null,
+    b2ServerStatus: null,
     voyant: {
       url: '',
       status: 'unverified',
@@ -242,7 +244,7 @@ export function canStartChamber(
     return isB1DecoupleReady(state) && isB1ServerReady(state);
   }
   if (chamberId === 'B2') {
-    return state.chambers.B1.status === 'approved' && isB1Sealed(state);
+    return state.chambers.B1.status === 'approved' && isB1Sealed(state) && isB2ServerReady(state);
   }
   return true;
 }
@@ -395,6 +397,15 @@ export function getChamberStatusText(
       }
       return 'Ready to start';
     }
+  if (chamberId === 'B2') {
+    if (state.chambers.B1.status !== 'approved') {
+      return 'Awaiting B1 approval';
+    }
+    if (!isB2ServerReady(state)) {
+      return 'Awaiting B2 bridge';
+    }
+    return 'Ready to start';
+  }
     if (chamberId === 'A1' && !hasScoutCriteria(state)) {
       return 'Awaiting search criteria';
     }
@@ -583,6 +594,32 @@ export function isB1ServerReady(state: WorkflowState): boolean {
 
 export function isB1Sealed(state: WorkflowState): boolean {
   return state.chambers.B1.status === 'approved';
+}
+export function setB2ServerStatus(
+  state: WorkflowState,
+  status: B2ServerStatus | null,
+): WorkflowState {
+  return {
+    ...state,
+    b2ServerStatus: status,
+  };
+}
+
+export function isB2ServerReady(state: WorkflowState): boolean {
+  const status = state.b2ServerStatus;
+  return Boolean(
+    status &&
+      status.ok &&
+      status.modulePresent &&
+      status.runtimeCompatible &&
+      status.sourceIntegrity.commonScriptMatched &&
+      status.sourceIntegrity.b1ScriptMatched &&
+      status.sourceIntegrity.b2ScriptMatched,
+  );
+}
+
+export function isB2Sealed(state: WorkflowState): boolean {
+  return state.chambers.B2.status === 'approved';
 }
 
 export function setVoyantUrl(state: WorkflowState, url: string): WorkflowState {

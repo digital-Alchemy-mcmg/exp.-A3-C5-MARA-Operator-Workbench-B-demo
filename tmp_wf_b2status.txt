@@ -1,9 +1,0 @@
-  if (chamberId === 'B2') {
-    if (state.chambers.B1.status !== 'approved') {
-      return 'Awaiting B1 approval';
-    }
-    if (!isB2ServerReady(state)) {
-      return 'Awaiting B2 bridge';
-    }
-    return 'Ready to start';
-  }
