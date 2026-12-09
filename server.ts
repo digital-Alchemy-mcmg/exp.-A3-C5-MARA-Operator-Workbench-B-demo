@@ -817,7 +817,6 @@ async function startServer() {
       const stamp = new Date().toISOString().replace(/[^0-9a-zA-Z]/g, '');
       return path.resolve(RUNTIME_B_STORE_ROOT, `b1-${stamp}`);
     }
-    validateStoreRefPath(storeDir);
     const resolved = path.resolve(RUNTIME_B_STORE_ROOT, storeDir);
     if (resolved !== RUNTIME_B_STORE_ROOT && !resolved.startsWith(RUNTIME_B_STORE_ROOT + path.sep)) {
       throw new Error('store_dir escapes the B runtime store.');
@@ -1009,7 +1008,7 @@ async function startServer() {
       });
       return;
     }
-    const runtime = probePythonRuntime();
+    const runtime = await probePythonRuntime();
     if (!runtime.compatible) {
       res.status(503).json({
         ok: false,
@@ -1110,7 +1109,7 @@ async function startServer() {
       });
       return;
     }
-    const runtime = probePythonRuntime();
+    const runtime = await probePythonRuntime();
     if (!runtime.compatible) {
       res.status(503).json({
         ok: false,

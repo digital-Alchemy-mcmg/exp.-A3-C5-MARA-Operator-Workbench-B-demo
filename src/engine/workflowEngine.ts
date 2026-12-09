@@ -582,11 +582,7 @@ export function isB1ServerReady(state: WorkflowState): boolean {
 }
 
 export function isB1Sealed(state: WorkflowState): boolean {
-  const egress = state.chambers.B1.runtime.egress;
-  const payload = egress?.payload as
-    | { seal_receipt?: { status?: string } }
-    | undefined;
-  return payload?.seal_receipt?.status === 'SEALED';
+  return state.chambers.B1.status === 'approved';
 }
 
 export function setVoyantUrl(state: WorkflowState, url: string): WorkflowState {

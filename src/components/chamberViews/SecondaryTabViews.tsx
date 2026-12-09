@@ -12,6 +12,7 @@ import { ALL_CHAMBER_IDS, getChamberStatusText } from '../../engine/workflowEngi
 import { A3ManualSuccessResponse } from '../../modules/a3ModuleAdapter';
 import {
   A3ServerStatus,
+  B1ServerStatus,
   ChamberExecutionMode,
   ChamberId,
   ChamberModuleAdapter,
@@ -35,6 +36,17 @@ interface A1ServerStatus {
   };
 }
 
+interface B1RunnerPayload {
+  status?: string;
+  approval_scope?: string;
+  b1_result?: {
+    run_id?: string;
+    target_id?: string;
+    receipt?: { target_source_sha256?: string };
+  } | null;
+  b1_result_sha256?: string;
+}
+
 interface SecondaryTabViewsProps {
   state: WorkflowState;
   chamberId: ChamberId;
@@ -42,6 +54,7 @@ interface SecondaryTabViewsProps {
   tab: Exclude<InspectionTab, 'work'>;
   adapter: ChamberModuleAdapter | null;
   onA3StatusLoaded?: (status: A3ServerStatus) => void;
+  onB1StatusLoaded?: (status: B1ServerStatus) => void;
 }
 
 function formatExecutionMode(mode: ChamberExecutionMode): string {
@@ -80,10 +93,12 @@ export function SecondaryTabViews({
   tab,
   adapter,
   onA3StatusLoaded,
+  onB1StatusLoaded,
 }: SecondaryTabViewsProps) {
   const [copied, setCopied] = useState(false);
   const [a1ServerStatus, setA1ServerStatus] = useState<A1ServerStatus | null>(null);
   const [liveA3Status, setLiveA3Status] = useState<A3ServerStatus | null>(state.a3ServerStatus);
+  const [liveB1Status, setLiveB1Status] = useState<B1ServerStatus | null>(state.b1ServerStatus);
 
   useEffect(() => {
     if (chamberId !== 'A1' || tab !== 'dependencies') return;
@@ -121,6 +136,25 @@ export function SecondaryTabViews({
       active = false;
     };
   }, [chamberId, tab, onA3StatusLoaded]);
+
+  useEffect(() => {
+    if (chamberId !== 'B1' || tab !== 'dependencies') return;
+    let active = true;
+    fetch('/api/chambers/b1/status')
+      .then((res) => (res.ok ? (res.json() as Promise<B1ServerStatus>) : null))
+      .then((data) => {
+        if (active && data) {
+          setLiveB1Status(data);
+          onB1StatusLoaded?.(data);
+        }
+      })
+      .catch(() => {
+        // Leave existing status if live probe fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [chamberId, tab, onB1StatusLoaded]);
 
   const def = CHAMBER_DEFINITIONS[chamberId];
   const statusText = getChamberStatusText(state, chamberId);
@@ -205,6 +239,50 @@ export function SecondaryTabViews({
                   <dd className="font-mono text-slate-950">
                     {a3Payload?.intake?.intake_sha256 ?? 'Pending execution'}
                   </dd>
+                </div>
+              </dl>
+            </div>
+          );
+        })()}
+        {chamberId === 'B1' && (() => {
+          const b1Payload = (runtime.egress?.payload ?? null) as B1RunnerPayload | null;
+          return (
+            <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+              <h4 className="text-sm font-semibold text-slate-950">
+                B1 Manual-Ingress Lineage &amp; Digests
+              </h4>
+              <p className="mt-1 text-[13px] font-medium text-slate-800">
+                A1 Disk &amp; A2 Retrieval Bypassed (null — not forged)
+              </p>
+              <dl className="mt-3 space-y-2 text-[13px]">
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">Ingress mode</dt>
+                  <dd className="font-mono font-semibold text-slate-950">
+                    OPERATOR_SUPPLIED_TEXT
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">Draft lineage</dt>
+                  <dd className="font-mono text-slate-950">
+                    {state.b1DecoupleDraft.lineage}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">run_id / target_id</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.run_id ?? 'Pending execution'} /{' '}
+                    {b1Payload?.b1_result?.target_id ?? 'Pending execution'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">target_source_sha256</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.receipt?.target_source_sha256 ?? 'Pending execution'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="font-medium text-slate-700">disk_id / disk_sha256 / dispatch_id</dt>
+                  <dd className="font-mono text-slate-950">null / null / null</dd>
                 </div>
               </dl>
             </div>
@@ -424,6 +502,48 @@ export function SecondaryTabViews({
             </div>
           );
         })()}
+        {chamberId === 'B1' && (() => {
+          const b1Payload = (runtime.egress?.payload ?? null) as B1RunnerPayload | null;
+          return (
+            <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+              <h4 className="text-sm font-semibold text-slate-950">
+                Python B1 Execution Identifiers
+              </h4>
+              <dl className="mt-3 space-y-2 text-[13px]">
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">run_id</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.run_id ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">target_id</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.target_id ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">b1_result_sha256</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result_sha256 ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">status</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.status ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="font-medium text-slate-700">approval_scope</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.approval_scope ?? 'Unavailable'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          );
+        })()}
 
         {(runtime.lastError || runtime.status === 'hung' || p.warnings.length > 0) && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-[13px] text-amber-950">
@@ -626,6 +746,19 @@ export function SecondaryTabViews({
             </div>
           );
         })()}
+        {chamberId === 'B1' && hasPayload && (() => {
+          const b1Payload = egress!.payload as B1RunnerPayload;
+          return (
+            <div className="grid grid-cols-1 gap-4">
+              <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+                <h4 className="text-sm font-semibold text-slate-950">b1_result JSON</h4>
+                <pre className="mt-2.5 max-h-64 overflow-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900">
+                  {formatRawPayload(b1Payload.b1_result)}
+                </pre>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
           <h4 className="text-sm font-semibold text-slate-950">Raw structured-data inspection</h4>
@@ -754,11 +887,14 @@ export function SecondaryTabViews({
   }
 
   if (tab === 'dependencies') {
-    const effectiveA3Status = liveA3Status ?? state.a3ServerStatus;
-    const stateForDeps =
-      chamberId === 'A3' && effectiveA3Status
-        ? { ...state, a3ServerStatus: effectiveA3Status }
-        : state;
+  const effectiveA3Status = liveA3Status ?? state.a3ServerStatus;
+  const effectiveB1Status = liveB1Status ?? state.b1ServerStatus;
+  const stateForDeps =
+    chamberId === 'A3' && effectiveA3Status
+      ? { ...state, a3ServerStatus: effectiveA3Status }
+      : chamberId === 'B1' && effectiveB1Status
+      ? { ...state, b1ServerStatus: effectiveB1Status }
+      : state;
     const baseDeps = buildChamberDependencies(stateForDeps, chamberId, adapter);
     const deps =
       chamberId === 'A1' && a1ServerStatus
@@ -899,6 +1035,61 @@ export function SecondaryTabViews({
                 <dt className="font-medium text-slate-700">A4</dt>
                 <dd className="font-mono text-slate-950">
                   {effectiveA3Status.downstreamChamber.A4}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
+        {chamberId === 'B1' && effectiveB1Status && (
+          <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+            <h4 className="text-sm font-semibold text-slate-950">
+              Live B1 Bridge Status (GET /api/chambers/b1/status)
+            </h4>
+            <dl className="mt-3 space-y-2 text-[13px]">
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">Configured Python runtime (sys.executable)</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.pythonExecutable ?? 'Unavailable'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">Python version &amp; sys.version_info</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.pythonVersion ?? 'Unavailable'}
+                  {' · '}
+                  {effectiveB1Status.runtimeCompatible ? 'Matches 3.12.x' : 'Incompatible'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">Declared runtime requirement</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.declaredRuntime}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">b1_decouple.py SHA-256</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.sourceIntegrity.b1ScriptSha256 ?? 'Missing'} (
+                  {effectiveB1Status.sourceIntegrity.b1ScriptMatched ? 'Matched' : 'Mismatch'})
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">common.py SHA-256</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.sourceIntegrity.commonScriptSha256 ?? 'Missing'} (
+                  {effectiveB1Status.sourceIntegrity.commonScriptMatched ? 'Matched' : 'Mismatch'})
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                <dt className="font-medium text-slate-700">A1 / A2</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.upstreamChambers.A1} / {effectiveB1Status.upstreamChambers.A2}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="font-medium text-slate-700">B2</dt>
+                <dd className="font-mono text-slate-950">
+                  {effectiveB1Status.downstreamChamber.B2}
                 </dd>
               </div>
             </dl>

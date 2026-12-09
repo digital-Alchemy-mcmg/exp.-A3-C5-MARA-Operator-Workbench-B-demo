@@ -620,6 +620,8 @@ const handleB1StatusLoaded = (status: B1ServerStatus) => {
           onUpdateScoutCriteria={handleUpdateScoutCriteria}
           onUpdateManualJobIngressDraft={handleUpdateManualJobIngressDraft}
           onA3StatusLoaded={handleA3StatusLoaded}
+  b1DecoupleDraft={state.b1DecoupleDraft}
+  b1ServerStatus={state.b1ServerStatus}
         onUpdateB1DecoupleDraft={handleUpdateB1DecoupleDraft}
         onLoadB1Lineage={handleLoadB1Lineage}
         onB1StatusLoaded={handleB1StatusLoaded}

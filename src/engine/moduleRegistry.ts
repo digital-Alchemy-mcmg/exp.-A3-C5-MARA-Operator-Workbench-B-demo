@@ -278,7 +278,7 @@ export function buildChamberInputSubmission(
     });
   }
 
-  validation.push(
+  validationResults.push(
     {
       field: 'rawPosting',
       valid: Boolean(draft?.rawPosting.trim()),
