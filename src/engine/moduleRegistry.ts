@@ -1,6 +1,7 @@
 import { CHAMBER_DEFINITIONS } from '../data/workflowStructure';
 import { A3ManualSuccessResponse, a3ModuleAdapter } from '../modules/a3ModuleAdapter';
 import { b1ModuleAdapter } from '../modules/b1ModuleAdapter';
+import { b2ModuleAdapter } from '../modules/b2ModuleAdapter';
 import {
   ChamberDependencyItem,
   ChamberExecutionMode,
@@ -19,6 +20,7 @@ export const EMPTY_MODULE_REGISTRY: ChamberModuleRegistry = {};
 export const DEFAULT_MODULE_REGISTRY: ChamberModuleRegistry = {
   A3: a3ModuleAdapter,
   B1: b1ModuleAdapter,
+  B2: b2ModuleAdapter,
 };
 
 export function getChamberModuleAdapter(
@@ -304,6 +306,64 @@ export function buildChamberInputSubmission(
         : 'Add at least one requirement with a label and a HARD_REQUIREMENT or SOFT_REQUIREMENT classification.',
     },
   );
+  } else if (chamberId === 'B2') {
+    const b1 = state.chambers.B1;
+    const b1Payload = b1.egress?.payload as {
+      b1_result?: {
+        run_id?: string;
+        receipt?: { target_source_sha256?: string };
+      };
+      b1_result_sha256?: string;
+    } | null | undefined;
+    const storeDir = b1.activeRunId ?? b1Payload?.b1_result?.run_id ?? state.b1DecoupleDraft?.runId ?? '';
+    const admittedTargetTextSha256 = b1Payload?.b1_result?.receipt?.target_source_sha256 ?? null;
+    const b1ResultSha256 = b1Payload?.b1_result_sha256 ?? null;
+    const b1Sealed = b1.status === 'approved';
+    const hasStoreDir = storeDir.trim() !== '';
+    const hasTargetSha = admittedTargetTextSha256 !== null && admittedTargetTextSha256.trim() !== '';
+
+    if (hasStoreDir && b1Sealed) {
+      source = `B1 sealed result ${storeDir}`;
+      version = storeDir;
+      payload = {
+        storeDir,
+        admittedTargetTextSha256,
+        grants: ['READ:TEMPORARY_TARGET_TAGS'],
+        b1ResultSha256,
+        b1Sealed,
+      };
+      upstreamReferences.push({
+        chamberId: 'B1',
+        label: 'B1 Decouple sealed result',
+        artifactId: b1.egress?.artifactId ?? null,
+        version: b1.approvedVersion ?? null,
+        available: b1.status === 'approved',
+      });
+    }
+
+    validationResults.push(
+      {
+        field: 'b1Approved',
+        valid: b1Sealed,
+        message: b1Sealed
+          ? 'B1 is approved and sealed.'
+          : 'B1 must be approved and sealed before B2 starts.',
+      },
+      {
+        field: 'storeDir',
+        valid: hasStoreDir,
+        message: hasStoreDir
+          ? `B1 store directory present (${storeDir}).`
+          : 'B1 store directory is missing.',
+      },
+      {
+        field: 'admittedTargetTextSha256',
+        valid: hasTargetSha,
+        message: hasTargetSha
+          ? 'Admitted target text SHA-256 present.'
+          : 'Admitted target text SHA-256 is missing.',
+      },
+    );
   } else {
     const upstreamId = getUpstreamChamberId(chamberId);
     const upstream = upstreamId ? state.chambers[upstreamId] : null;
@@ -495,6 +555,7 @@ export function buildChamberDependencies(
   if (adapter?.requiredDependencies) {
     const a3Status = chamberId === 'A3' ? state.a3ServerStatus : null;
   const b1Status = chamberId === 'B1' ? state.b1ServerStatus : null;
+  const b2Status = chamberId === 'B2' ? state.b2ServerStatus : null;
     for (const dep of adapter.requiredDependencies) {
       if (chamberId === 'A3' && a3Status) {
         if (dep.id === 'dep-a3-python-runtime') {
@@ -591,6 +652,60 @@ export function buildChamberDependencies(
         continue;
       }
     }
+      if (chamberId === 'B2' && b2Status) {
+        if (dep.id === 'dep-python-runtime') {
+          const hasPy = Boolean(b2Status.pythonVersion && b2Status.pythonExecutable);
+          const isCompatible =
+            b2Status.runtimeCompatible ??
+            Boolean(b2Status.pythonVersion?.startsWith('Python 3.12.'));
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: !hasPy ? 'missing' : !isCompatible ? 'incompatible' : 'available',
+            detail: hasPy
+              ? `${b2Status.pythonVersion} (${b2Status.pythonExecutable}) · ${isCompatible ? 'Compatible with' : 'INCOMPATIBLE with'} declared ${b2Status.declaredRuntime}`
+              : `Python 3.12.x interpreter unavailable on host (${b2Status.declaredRuntime}).`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-b2-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.b2ScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.b2ScriptMatched
+              ? `b2_target_tree.py sha256 matched (${b2Status.sourceIntegrity.b2ScriptSha256 ?? 'unknown'})`
+              : `b2_target_tree.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-b1-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.b1ScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.b1ScriptMatched
+              ? `b1_decouple.py sha256 matched (${b2Status.sourceIntegrity.b1ScriptSha256 ?? 'unknown'})`
+              : `b1_decouple.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-common-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.commonScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.commonScriptMatched
+              ? `common.py sha256 matched (${b2Status.sourceIntegrity.commonScriptSha256 ?? 'unknown'})`
+              : `common.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+      }
 
       items.push({
         id: dep.id,
