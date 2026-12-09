@@ -14,10 +14,17 @@ const A3_SCRIPT_PATH = path.resolve(MARA_A_DIR, 'a3/a3_evidence_processor.py');
 const COMMON_SCRIPT_PATH = path.resolve(MARA_A_DIR, 'common.py');
 const MANIFEST_PATH = path.resolve(ROOT_DIR, 'INTEGRATION_MANIFEST.json');
 const RUNTIME_A_STORE_ROOT = path.resolve(ROOT_DIR, '.mara_runtime/a_store');
-
-const EXPECTED_A1_SHA256 = 'e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30';
-const EXPECTED_A3_SHA256 = '31f425394060cd7ed4731c56729efbbebd31a1057fe33ca8dba6ae5eb580f503';
-const EXPECTED_COMMON_SHA256 = '3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939';
+const RUNTIME_B_STORE_ROOT = path.resolve(ROOT_DIR, '.mara_runtime/b_store');
+const EXPECTED_A1_SHA256 =
+  'e77cf5153e32c6f703b3cc162f2011fb32e0df132cbe34de1ff1723dd0313d30';
+const EXPECTED_A3_SHA256 =
+  '31f425394060cd7ed4731c56729efbbebd31a1057fe33ca8dba6ae5eb580f503';
+const EXPECTED_COMMON_SHA256 =
+  '3a48436ba0197d8a159b3d4ba9e2cc53b4d869cf527dd030c954f39a9fee1939';
+const EXPECTED_B_COMMON_SHA256 =
+  'c960a884362ee6d8412e5e4e3924d7ad51eabd47fb1542eacb0274f735a0de7f';
+const EXPECTED_B1_SHA256 =
+  'dc3947504084381b079465d47b02964fd240e8859d7878ec4ab2b9ec20f3406e';
 const DECLARED_RUNTIME = 'Python 3.12.x standard library';
 
 function resolveConfiguredPythonExecutable(): string | null {
@@ -27,7 +34,6 @@ function resolveConfiguredPythonExecutable(): string | null {
     '/opt/python3.12/bin/python3.12',
     '/usr/bin/python3.12',
   ].filter((p): p is string => typeof p === 'string' && p.trim().length > 0);
-
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
       return candidate;
@@ -37,81 +43,68 @@ function resolveConfiguredPythonExecutable(): string | null {
 }
 
 interface PythonRuntimeProbe {
-  configuredExecutable: string | null;
-  sysExecutable: string | null;
-  pythonVersion: string | null;
-  versionInfo: [number, number, number] | null;
+  executable: string | null;
+  version: string | null;
+  versionInfo: number[] | null;
   compatible: boolean;
-  error: string | null;
+  error?: string;
 }
 
-const PYTHON_RUNTIME_PROBE_SCRIPT = `
-import json, sys
-vi = [int(sys.version_info.major), int(sys.version_info.minor), int(sys.version_info.micro)]
-print(json.dumps({
-    "sysExecutable": sys.executable,
-    "versionInfo": vi,
-    "pythonVersion": f"Python {vi[0]}.{vi[1]}.{vi[2]}",
-    "compatible": (vi[0] == 3 and vi[1] == 12),
-}, ensure_ascii=False))
-`;
-
-async function probePythonRuntime(): Promise<PythonRuntimeProbe> {
-  const configuredExecutable = resolveConfiguredPythonExecutable();
-  if (!configuredExecutable) {
+function probePythonRuntime(): PythonRuntimeProbe {
+  const executable = resolveConfiguredPythonExecutable();
+  if (!executable) {
     return {
-      configuredExecutable: null,
-      sysExecutable: null,
-      pythonVersion: null,
+      executable: null,
+      version: null,
       versionInfo: null,
       compatible: false,
-      error: 'Configured Python 3.12 interpreter was not found (/usr/local/bin/python3.12, /opt/python3.12/bin/python3.12).',
+      error: 'No Python 3.12 executable found. Checked MARA_PYTHON_312_BIN, /usr/local/bin/python3.12, /opt/python3.12/bin/python3.12, /usr/bin/python3.12.',
     };
   }
-
   try {
-    const { stdout } = await execFileAsync(configuredExecutable, ['-I', '-B', '-c', PYTHON_RUNTIME_PROBE_SCRIPT]);
-    const parsed = JSON.parse(stdout.trim()) as {
-      sysExecutable?: string;
-      versionInfo?: [number, number, number];
-      pythonVersion?: string;
-      compatible?: boolean;
+    const { spawnSync } = require('node:child_process') as typeof import('node:child_process');
+    const probe = spawnSync(
+      executable,
+      [
+        '-I',
+        '-B',
+        '-c',
+        'import json, sys; print(json.dumps({"executable": sys.executable, "version": sys.version.split()[0], "version_info": list(sys.version_info[:3])}))',
+      ],
+      { encoding: 'utf8' },
+    );
+    if (probe.status !== 0) {
+      return {
+        executable,
+        version: null,
+        versionInfo: null,
+        compatible: false,
+        error: `Python probe failed: ${(probe.stderr ?? '').toString().trim()}`,
+      };
+    }
+    const parsed = JSON.parse(probe.stdout) as {
+      executable: string;
+      version: string;
+      version_info: number[];
     };
-    const versionInfo =
-      Array.isArray(parsed.versionInfo) && parsed.versionInfo.length >= 3
-        ? ([Number(parsed.versionInfo[0]), Number(parsed.versionInfo[1]), Number(parsed.versionInfo[2])] as [
-            number,
-            number,
-            number,
-          ])
-        : null;
-    const compatible = Boolean(versionInfo && versionInfo[0] === 3 && versionInfo[1] === 12);
-    const sysExecutable = typeof parsed.sysExecutable === 'string' ? parsed.sysExecutable : configuredExecutable;
-    const pythonVersion =
-      typeof parsed.pythonVersion === 'string'
-        ? parsed.pythonVersion
-        : versionInfo
-        ? `Python ${versionInfo[0]}.${versionInfo[1]}.${versionInfo[2]}`
-        : null;
-
+    const [major, minor] = parsed.version_info;
+    const compatible = major === 3 && minor === 12;
     return {
-      configuredExecutable,
-      sysExecutable,
-      pythonVersion,
-      versionInfo,
+      executable: parsed.executable,
+      version: parsed.version,
+      versionInfo: parsed.version_info,
       compatible,
       error: compatible
-        ? null
-        : `Incompatible Python runtime: expected Python 3.12.x, got ${pythonVersion ?? 'unknown'} (${sysExecutable})`,
+        ? undefined
+        : `Python ${parsed.version} is not 3.12.x. B1/B2 require Python 3.12 exactly.`,
     };
   } catch (err) {
     return {
-      configuredExecutable,
-      sysExecutable: null,
-      pythonVersion: null,
+      executable,
+      version: null,
       versionInfo: null,
       compatible: false,
-      error: err instanceof Error ? err.message : String(err),
+      error: err instanceof Error ? err.message : 'Python probe failed.',
     };
   }
 }
@@ -121,565 +114,322 @@ function canonicalSort(value: unknown): unknown {
     return value.map((item) => canonicalSort(item));
   }
   if (value !== null && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      sorted[key] = canonicalSort(record[key]);
-    }
-    return sorted;
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+      a < b ? -1 : a > b ? 1 : 0,
+    );
+    return Object.fromEntries(entries.map(([k, v]) => [k, canonicalSort(v)]));
   }
   return value;
 }
 
 function computeDiskSha256(disk: Record<string, unknown>): string {
-  const unsigned: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(disk)) {
-    if (key !== 'disk_sha256') {
-      unsigned[key] = val;
-    }
-  }
-  const compact = JSON.stringify(canonicalSort(unsigned));
-  return crypto.createHash('sha256').update(compact, 'utf8').digest('hex');
+  const canonical = JSON.stringify(canonicalSort(disk));
+  return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
 function fileSha256(filePath: string): string | null {
-  if (!fs.existsSync(filePath)) return null;
-  const buf = fs.readFileSync(filePath);
-  return crypto.createHash('sha256').update(buf).digest('hex');
+  try {
+    const bytes = fs.readFileSync(filePath);
+    return crypto.createHash('sha256').update(bytes).digest('hex');
+  } catch {
+    return null;
+  }
 }
 
-const PYTHON_BRIDGE_SCRIPT = `
-import json
-import sys
-from pathlib import Path
-
-if sys.version_info[:2] != (3, 12):
-    raise RuntimeError(
-        f"Incompatible Python runtime: expected Python 3.12.x, got {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} ({sys.executable})"
-    )
-
-req = json.loads(sys.stdin.read())
-mara_a_dir = req["mara_a_dir"]
-if mara_a_dir not in sys.path:
-    sys.path.insert(0, mara_a_dir)
-
-from a1.a1_scout_compile import A1CompilationError, compile_certified_a1_disk
-
-try:
-    disk = compile_certified_a1_disk(
-        search_params=req.get("search_params"),
-        disk_id=req.get("disk_id") or "DISK-RUN1",
-        cartridge_id=req.get("cartridge_id") or "CART-RUN1",
-        payload_id=req.get("payload_id") or "PAY-RUN1",
-        assigned_agent_id=req.get("assigned_agent_id"),
-    )
-    print(json.dumps({"ok": True, "disk": disk}, ensure_ascii=False))
-except A1CompilationError as exc:
-    print(json.dumps({"ok": False, "errorType": "A1CompilationError", "message": str(exc)}, ensure_ascii=False))
-except Exception as exc:
-    print(json.dumps({"ok": False, "errorType": type(exc).__name__, "message": str(exc)}, ensure_ascii=False))
-`;
-
-function runPythonA1(
-  pythonExecutable: string,
-  payload: {
-    search_params: unknown;
-    disk_id?: string;
-    cartridge_id?: string;
-    payload_id?: string;
-    assigned_agent_id?: string | null;
-  }
-): Promise<{
+function runPythonA1(payload: Record<string, unknown>): Promise<{
   ok: boolean;
-  disk?: Record<string, unknown>;
-  errorType?: string;
-  message?: string;
+  parsed: unknown;
+  stdout: string;
+  stderr: string;
 }> {
-  return new Promise((resolve, reject) => {
-    const proc = spawn(pythonExecutable, ['-I', '-B', '-c', PYTHON_BRIDGE_SCRIPT], {
-      cwd: ROOT_DIR,
+  return new Promise((resolve) => {
+    const python = resolveConfiguredPythonExecutable();
+    if (!python) {
+      resolve({
+        ok: false,
+        parsed: null,
+        stdout: '',
+        stderr: 'No Python 3.12 executable found.',
+      });
+      return;
+    }
+    const child = spawn(python, ['-I', '-B', A1_SCRIPT_PATH], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-
     let stdout = '';
     let stderr = '';
-
-    proc.stdout.on('data', (chunk: Buffer) => {
+    child.stdout.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf8');
     });
-    proc.stderr.on('data', (chunk: Buffer) => {
+    child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8');
     });
-    proc.on('error', (err) => {
-      reject(err);
+    child.on('error', (err: Error) => {
+      resolve({ ok: false, parsed: null, stdout, stderr: err.message });
     });
-    proc.on('close', (code) => {
-      if (!stdout.trim()) {
-        reject(new Error(stderr.trim() || `Python exited with code ${code ?? 'unknown'}`));
-        return;
-      }
+    child.on('close', () => {
+      let parsed: unknown = null;
+      let parsedOk = false;
       try {
-        const parsed = JSON.parse(stdout.trim()) as {
-          ok: boolean;
-          disk?: Record<string, unknown>;
-          errorType?: string;
-          message?: string;
-        };
-        resolve(parsed);
-      } catch (err) {
-        reject(new Error(`Invalid JSON from A1 Python process: ${err instanceof Error ? err.message : String(err)}`));
+        parsed = JSON.parse(stdout);
+        parsedOk = true;
+      } catch {
+        parsedOk = false;
       }
+      resolve({ ok: parsedOk, parsed, stdout, stderr });
     });
-
-    proc.stdin.write(
-      JSON.stringify({
-        mara_a_dir: MARA_A_DIR,
-        search_params: payload.search_params,
-        disk_id: payload.disk_id,
-        cartridge_id: payload.cartridge_id,
-        payload_id: payload.payload_id,
-        assigned_agent_id: payload.assigned_agent_id ?? null,
-      })
-    );
-    proc.stdin.end();
+    child.stdin.end(JSON.stringify(payload));
   });
 }
 
-const PYTHON_A3_STATUS_SCRIPT = `
-import json
-import sys
-
-vi = [int(sys.version_info.major), int(sys.version_info.minor), int(sys.version_info.micro)]
-if (vi[0], vi[1]) != (3, 12):
-    print(json.dumps({
-        "ok": False,
-        "runtimeCompatible": False,
-        "runtimeError": f"Incompatible Python runtime: expected Python 3.12.x, got Python {vi[0]}.{vi[1]}.{vi[2]} ({sys.executable})",
-        "sysExecutable": sys.executable,
-        "pythonVersion": f"Python {vi[0]}.{vi[1]}.{vi[2]}",
-        "pythonVersionInfo": vi,
-        "defaultScoutNamespaceUuidAvailable": False,
-        "defaultScoutNamespaceUuid": None,
-        "exportsVerified": False,
-    }, ensure_ascii=False))
-    sys.exit(0)
-
-req = json.loads(sys.stdin.read())
-mara_a_dir = req["mara_a_dir"]
-if mara_a_dir not in sys.path:
-    sys.path.insert(0, mara_a_dir)
-
-from common import DEFAULT_SCOUT_NAMESPACE_UUID
-from a3.a3_evidence_processor import (
-    ScoutArtifactStore,
-    adapt_manual_submission_to_prepared_intake,
-    process_a3,
-)
-
-print(json.dumps({
-    "ok": True,
-    "runtimeCompatible": True,
-    "runtimeError": None,
-    "sysExecutable": sys.executable,
-    "defaultScoutNamespaceUuidAvailable": bool(DEFAULT_SCOUT_NAMESPACE_UUID),
-    "defaultScoutNamespaceUuid": DEFAULT_SCOUT_NAMESPACE_UUID,
-    "pythonVersion": f"Python {vi[0]}.{vi[1]}.{vi[2]}",
-    "pythonVersionInfo": vi,
-    "exportsVerified": all([
-        callable(adapt_manual_submission_to_prepared_intake),
-        callable(process_a3),
-        ScoutArtifactStore is not None,
-    ]),
-}, ensure_ascii=False))
-`;
-
-const PYTHON_A3_MANUAL_BRIDGE_SCRIPT = `
-import json
-import sys
-from pathlib import Path
-
-vi = [int(sys.version_info.major), int(sys.version_info.minor), int(sys.version_info.micro)]
-if (vi[0], vi[1]) != (3, 12):
-    print(json.dumps({
-        "ok": False,
-        "errorType": "IncompatiblePythonRuntime",
-        "message": f"Incompatible Python runtime: expected Python 3.12.x, got Python {vi[0]}.{vi[1]}.{vi[2]} ({sys.executable})",
-    }, ensure_ascii=False))
-    sys.exit(0)
-
-req = json.loads(sys.stdin.read())
-mara_a_dir = req["mara_a_dir"]
-if mara_a_dir not in sys.path:
-    sys.path.insert(0, mara_a_dir)
-
-from common import DEFAULT_SCOUT_NAMESPACE_UUID
-from a3.a3_evidence_processor import (
-    A3ProcessingError,
-    MissingNamespaceError,
-    ScoutArtifactStore,
-    UnauthorizedWriterError,
-    adapt_manual_submission_to_prepared_intake,
-    process_a3,
-)
-
-try:
-    store_path = Path(req["store_dir"]).resolve()
-    store = ScoutArtifactStore(store_path)
-
-    prior_a3_ref = req.get("prior_a3_ref")
-    if prior_a3_ref is not None:
-        prior_receipt = store.get_artifact(prior_a3_ref)
-        intake_ref = req.get("intake_ref") or prior_receipt["a2_intake_ref"]
-    else:
-        intake_ref = adapt_manual_submission_to_prepared_intake(
-            store,
-            raw_posting=req.get("raw_posting"),
-            submission_id=req.get("submission_id"),
-            run_id=req.get("run_id"),
-            company=req.get("company"),
-            title=req.get("title"),
-            source_url=req.get("source_url"),
-            location=req.get("location"),
-            pay=req.get("pay"),
-        )
-
-    operation_id = req.get("operation_id")
-    if not isinstance(operation_id, str) or not operation_id.strip():
-        raise A3ProcessingError("operation_id is required")
-
-    a3_result = process_a3(
-        store,
-        intake_ref,
-        namespace_uuid=DEFAULT_SCOUT_NAMESPACE_UUID,
-        operation_id=operation_id,
-        prior_a3_ref=prior_a3_ref,
-        producer_actor_id="operator-manual-ingress",
-    )
-
-    intake = store.get_artifact(intake_ref)
-    raw_submission = store.get_artifact(intake["raw_submission_ref"])
-    sidecar_lookup = store.resolve_sidecar_url(a3_result["sidecar_url"])
-    sidecar = sidecar_lookup["data"]
-    envelope = store.get_artifact(a3_result["envelope_ref"])
-
-    print(json.dumps({
-        "ok": True,
-        "runtime": {
-            "sysExecutable": sys.executable,
-            "versionInfo": vi,
-            "pythonVersion": f"Python {vi[0]}.{vi[1]}.{vi[2]}",
-        },
-        "store_dir": req["store_dir_rel"],
-        "intake_ref": intake_ref,
-        "intake": intake,
-        "raw_submission": raw_submission,
-        "a3_result": a3_result,
-        "sidecar": sidecar,
-        "envelope": envelope,
-    }, ensure_ascii=False))
-except (A3ProcessingError, UnauthorizedWriterError, MissingNamespaceError) as exc:
-    print(json.dumps({
-        "ok": False,
-        "errorType": type(exc).__name__,
-        "message": str(exc),
-    }, ensure_ascii=False))
-except Exception as exc:
-    print(json.dumps({
-        "ok": False,
-        "errorType": type(exc).__name__,
-        "message": str(exc),
-    }, ensure_ascii=False))
-`;
-
-function resolveSafeStoreDir(requestedStoreDir?: unknown): { absPath: string; relPath: string } {
-  fs.mkdirSync(RUNTIME_A_STORE_ROOT, { recursive: true });
-  if (typeof requestedStoreDir === 'string' && requestedStoreDir.trim().length > 0) {
-    const candidate = path.resolve(ROOT_DIR, requestedStoreDir.trim());
-    if (!candidate.startsWith(RUNTIME_A_STORE_ROOT + path.sep)) {
-      throw new Error('store_dir must reside inside .mara_runtime/a_store');
-    }
-    return {
-      absPath: candidate,
-      relPath: path.relative(ROOT_DIR, candidate),
-    };
+function validateStoreRefPath(ref: string): void {
+  if (path.isAbsolute(ref)) {
+    throw new Error('store_dir must be a relative reference inside the runtime store.');
   }
-  const slug = `manual-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-  const absPath = path.join(RUNTIME_A_STORE_ROOT, slug);
-  return {
-    absPath,
-    relPath: path.relative(ROOT_DIR, absPath),
-  };
+  const normalized = path.normalize(ref);
+  if (normalized === '..' || normalized.startsWith(`..${path.sep}`)) {
+    throw new Error('store_dir escapes the runtime store.');
+  }
 }
 
-function validateStoreRefPath(ref: unknown, storeAbsPath: string, label: string): Record<string, unknown> | null {
-  if (ref === null || ref === undefined) return null;
-  if (typeof ref !== 'object' || Array.isArray(ref)) {
-    throw new Error(`${label} must be an artifact reference object`);
+function resolveSafeStoreDir(storeDir: unknown): string {
+  if (typeof storeDir !== 'string' || storeDir.trim().length === 0) {
+    const stamp = new Date().toISOString().replace(/[^0-9a-zA-Z]/g, '');
+    return path.resolve(RUNTIME_A_STORE_ROOT, `a3-${stamp}`);
   }
-  const refObj = ref as Record<string, unknown>;
-  if (typeof refObj.path !== 'string' || !refObj.path.trim()) {
-    throw new Error(`${label}.path must be a non-empty string`);
+  validateStoreRefPath(storeDir);
+  const resolved = path.resolve(RUNTIME_A_STORE_ROOT, storeDir);
+  if (resolved !== RUNTIME_A_STORE_ROOT && !resolved.startsWith(RUNTIME_A_STORE_ROOT + path.sep)) {
+    throw new Error('store_dir escapes the runtime store.');
   }
-  const resolved = path.resolve(ROOT_DIR, refObj.path);
-  if (!resolved.startsWith(storeAbsPath + path.sep)) {
-    throw new Error(`${label}.path must reside inside the active ScoutArtifactStore directory`);
-  }
-  return refObj;
+  return resolved;
 }
 
-function runPythonJson(
+function resolveSafeBStoreDir(storeDir: unknown): string {
+  if (typeof storeDir !== 'string' || storeDir.trim().length === 0) {
+    const stamp = new Date().toISOString().replace(/[^0-9a-zA-Z]/g, '');
+    return path.resolve(RUNTIME_B_STORE_ROOT, `b1-${stamp}`);
+  }
+  validateStoreRefPath(storeDir);
+  const resolved = path.resolve(RUNTIME_B_STORE_ROOT, storeDir);
+  if (resolved !== RUNTIME_B_STORE_ROOT && !resolved.startsWith(RUNTIME_B_STORE_ROOT + path.sep)) {
+    throw new Error('store_dir escapes the B runtime store.');
+  }
+  return resolved;
+}
+
+async function runPythonJson(
   pythonExecutable: string,
   script: string,
-  stdinPayload: Record<string, unknown>
-): Promise<Record<string, unknown>> {
-  return new Promise((resolve, reject) => {
-    const proc = spawn(pythonExecutable, ['-I', '-B', '-c', script], {
-      cwd: ROOT_DIR,
+  stdinPayload: unknown,
+): Promise<{ ok: boolean; parsed: unknown; stdout: string; stderr: string; code: number | null }> {
+  return new Promise((resolve) => {
+    const child = spawn(pythonExecutable, ['-I', '-B', '-c', script], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-
     let stdout = '';
     let stderr = '';
-
-    proc.stdout.on('data', (chunk: Buffer) => {
+    child.stdout.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf8');
     });
-    proc.stderr.on('data', (chunk: Buffer) => {
+    child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8');
     });
-    proc.on('error', (err) => {
-      reject(err);
+    child.on('error', (err: Error) => {
+      resolve({ ok: false, parsed: null, stdout, stderr: err.message, code: null });
     });
-    proc.on('close', (code) => {
-      if (!stdout.trim()) {
-        reject(new Error(stderr.trim() || `Python exited with code ${code ?? 'unknown'}`));
-        return;
-      }
+    child.on('close', (code: number | null) => {
+      let parsed: unknown = null;
+      let parsedOk = false;
       try {
-        resolve(JSON.parse(stdout.trim()) as Record<string, unknown>);
-      } catch (err) {
-        reject(new Error(`Invalid JSON from A3 Python process: ${err instanceof Error ? err.message : String(err)}`));
+        parsed = JSON.parse(stdout);
+        parsedOk = true;
+      } catch {
+        parsedOk = false;
       }
+      resolve({ ok: parsedOk, parsed, stdout, stderr, code });
     });
-
-    proc.stdin.write(JSON.stringify(stdinPayload));
-    proc.stdin.end();
+    const input =
+      typeof stdinPayload === 'string' ? stdinPayload : JSON.stringify(stdinPayload ?? {});
+    child.stdin.end(input);
   });
 }
 
-async function startServer() {
+async function runPythonRunnerFile(
+  pythonExecutable: string,
+  scriptPath: string,
+  args: string[],
+  stdinPayload: unknown,
+): Promise<{ ok: boolean; parsed: unknown; stdout: string; stderr: string; code: number | null }> {
+  return new Promise((resolve) => {
+    const child = spawn(pythonExecutable, ['-I', '-B', scriptPath, ...args], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', (err: Error) => {
+      resolve({ ok: false, parsed: null, stdout, stderr: err.message, code: null });
+    });
+    child.on('close', (code: number | null) => {
+      let parsed: unknown = null;
+      let parsedOk = false;
+      try {
+        parsed = JSON.parse(stdout);
+        parsedOk = true;
+      } catch {
+        parsedOk = false;
+      }
+      resolve({ ok: parsedOk, parsed, stdout, stderr, code });
+    });
+    const input =
+      typeof stdinPayload === 'string' ? stdinPayload : JSON.stringify(stdinPayload ?? {});
+    child.stdin.end(input);
+  });
+}
+
+function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '5mb' }));
+  app.use((req, res, next) => {
+    res.setHeader('X-MARA-Server', 'operator-workbench');
+    next();
+  });
 
-  app.get('/api/chambers/a1/status', async (_req, res) => {
-    const runtimeProbe = await probePythonRuntime();
-    const a1Sha = fileSha256(A1_SCRIPT_PATH);
-    const commonSha = fileSha256(COMMON_SCRIPT_PATH);
-
-    res.json({
-      modulePresent: fs.existsSync(A1_SCRIPT_PATH) && fs.existsSync(COMMON_SCRIPT_PATH),
-      manifestPresent: fs.existsSync(MANIFEST_PATH),
-      pythonExecutable: runtimeProbe.sysExecutable,
-      pythonVersion: runtimeProbe.pythonVersion,
-      pythonVersionInfo: runtimeProbe.versionInfo,
-      runtimeCompatible: runtimeProbe.compatible,
-      runtimeError: runtimeProbe.error,
+  // ---- A1: Search-Scope Compiler ----
+  app.get('/api/chambers/a1/status', (_req, res) => {
+    const runtime = probePythonRuntime();
+    const manifestOk = fs.existsSync(MANIFEST_PATH);
+    res.status(200).json({
+      ok: true,
+      modulePresent: fs.existsSync(A1_SCRIPT_PATH),
+      pythonExecutable: runtime.executable,
+      pythonVersion: runtime.version,
+      pythonVersionInfo: runtime.versionInfo,
+      runtimeCompatible: runtime.compatible,
+      runtimeError: runtime.error ?? null,
       declaredRuntime: DECLARED_RUNTIME,
       sourceIntegrity: {
-        a1ScriptSha256: a1Sha,
-        a1ScriptMatched: a1Sha === EXPECTED_A1_SHA256,
-        commonScriptSha256: commonSha,
-        commonScriptMatched: commonSha === EXPECTED_COMMON_SHA256,
+        a1ScriptPath: A1_SCRIPT_PATH,
+        a1ScriptSha256: fileSha256(A1_SCRIPT_PATH),
+        a1ScriptMatched: fileSha256(A1_SCRIPT_PATH) === EXPECTED_A1_SHA256,
+        commonScriptPath: COMMON_SCRIPT_PATH,
+        commonScriptSha256: fileSha256(COMMON_SCRIPT_PATH),
+        commonScriptMatched: fileSha256(COMMON_SCRIPT_PATH) === EXPECTED_COMMON_SHA256,
       },
+      integrationManifestPresent: manifestOk,
     });
   });
 
   app.post('/api/chambers/a1/compile', async (req, res) => {
-    const a1Sha = fileSha256(A1_SCRIPT_PATH);
-    const commonSha = fileSha256(COMMON_SCRIPT_PATH);
-    const runtimeProbe = await probePythonRuntime();
-
-    if (!fs.existsSync(A1_SCRIPT_PATH) || !fs.existsSync(COMMON_SCRIPT_PATH)) {
-      res.status(503).json({
+    const body = req.body ?? {};
+    if (!fs.existsSync(A1_SCRIPT_PATH)) {
+      res.status(404).json({
         ok: false,
-        errorType: 'MissingModuleSource',
-        message: 'Reconstructed A1 Python files were not found on disk.',
-        runtime: { pythonVersion: runtimeProbe.pythonVersion, declaredRuntime: DECLARED_RUNTIME },
+        errorType: 'ModuleNotPresent',
+        message: 'Mara/A/a1/a1_scout_compile.py is missing.',
       });
       return;
     }
-
-    if (a1Sha !== EXPECTED_A1_SHA256 || commonSha !== EXPECTED_COMMON_SHA256) {
+    if (!fs.existsSync(COMMON_SCRIPT_PATH)) {
+      res.status(404).json({
+        ok: false,
+        errorType: 'ModuleNotPresent',
+        message: 'Mara/A/common.py is missing.',
+      });
+      return;
+    }
+    const runtime = probePythonRuntime();
+    if (!runtime.compatible) {
+      res.status(503).json({
+        ok: false,
+        errorType: 'RuntimeIncompatible',
+        message: runtime.error ?? 'Python 3.12 is required.',
+      });
+      return;
+    }
+    if (
+      fileSha256(A1_SCRIPT_PATH) !== EXPECTED_A1_SHA256 ||
+      fileSha256(COMMON_SCRIPT_PATH) !== EXPECTED_COMMON_SHA256
+    ) {
       res.status(500).json({
         ok: false,
         errorType: 'SourceIntegrityMismatch',
-        message: 'A1 Python source SHA-256 mismatch against INTEGRATION_MANIFEST.json.',
-        runtime: { pythonVersion: runtimeProbe.pythonVersion, declaredRuntime: DECLARED_RUNTIME, a1Sha, commonSha },
+        message: 'A1 source hash mismatch; refusing to run.',
       });
       return;
     }
-
-    if (!runtimeProbe.compatible || !runtimeProbe.configuredExecutable) {
-      res.status(503).json({
-        ok: false,
-        errorType: runtimeProbe.pythonVersion ? 'IncompatiblePythonRuntime' : 'RuntimeUnavailable',
-        message: runtimeProbe.error ?? 'Python 3.12 interpreter is unavailable.',
-        runtime: {
-          pythonExecutable: runtimeProbe.sysExecutable,
-          pythonVersion: runtimeProbe.pythonVersion,
-          pythonVersionInfo: runtimeProbe.versionInfo,
-          declaredRuntime: DECLARED_RUNTIME,
-        },
-      });
-      return;
-    }
-
-    const body = (req.body ?? {}) as {
-      search_params?: unknown;
-      disk_id?: string;
-      cartridge_id?: string;
-      payload_id?: string;
-      assigned_agent_id?: string | null;
+    const payload = {
+      search_params: body.search_params ?? {},
+      disk_id: body.disk_id ?? null,
+      cartridge_id: body.cartridge_id ?? null,
+      payload_id: body.payload_id ?? null,
+      assigned_agent_id: body.assigned_agent_id ?? null,
     };
-
-    try {
-      const outcome = await runPythonA1(runtimeProbe.configuredExecutable, {
-        search_params: body.search_params,
-        disk_id: body.disk_id,
-        cartridge_id: body.cartridge_id,
-        payload_id: body.payload_id,
-        assigned_agent_id: body.assigned_agent_id ?? null,
-      });
-
-      if (!outcome.ok || !outcome.disk) {
-        res.status(400).json({
-          ok: false,
-          errorType: outcome.errorType ?? 'A1CompilationError',
-          message: outcome.message ?? 'A1 compilation failed.',
-          runtime: {
-            pythonExecutable: runtimeProbe.sysExecutable,
-            pythonVersion: runtimeProbe.pythonVersion,
-            pythonVersionInfo: runtimeProbe.versionInfo,
-            declaredRuntime: DECLARED_RUNTIME,
-            a1ScriptMatched: true,
-            commonScriptMatched: true,
-          },
-        });
-        return;
-      }
-
-      const recomputedDigest = computeDiskSha256(outcome.disk);
-      const digestVerified = recomputedDigest === outcome.disk.disk_sha256;
-
-      res.json({
-        ok: true,
-        disk: outcome.disk,
-        runtime: {
-          pythonExecutable: runtimeProbe.sysExecutable,
-          pythonVersion: runtimeProbe.pythonVersion,
-          pythonVersionInfo: runtimeProbe.versionInfo,
-          declaredRuntime: DECLARED_RUNTIME,
-          a1ScriptSha256: a1Sha,
-          commonScriptSha256: commonSha,
-          a1ScriptMatched: true,
-          commonScriptMatched: true,
-          digestVerified,
-        },
-      });
-    } catch (err) {
+    const result = await runPythonA1(payload);
+    if (!result.ok || !result.parsed || typeof result.parsed !== 'object') {
       res.status(500).json({
         ok: false,
-        errorType: 'PythonExecutionError',
-        message: err instanceof Error ? err.message : String(err),
-        runtime: {
-          pythonExecutable: runtimeProbe.sysExecutable,
-          pythonVersion: runtimeProbe.pythonVersion,
-          pythonVersionInfo: runtimeProbe.versionInfo,
-          declaredRuntime: DECLARED_RUNTIME,
-        },
+        errorType: 'A1CompileFailed',
+        message: result.stderr || 'A1 compile returned no JSON.',
       });
+      return;
     }
+    const parsed = result.parsed as { ok?: boolean; disk?: Record<string, unknown> };
+    if (!parsed.ok || !parsed.disk) {
+      res.status(200).json({
+        ok: false,
+        errorType: 'A1CompileFailed',
+        message: 'A1 compile failed.',
+        details: parsed,
+      });
+      return;
+    }
+    const disk = parsed.disk;
+    const digestVerified = computeDiskSha256(disk) === disk.digest_sha256;
+    res.status(200).json({
+      ok: true,
+      disk,
+      runtime: {
+        pythonExecutable: runtime.executable,
+        pythonVersion: runtime.version,
+        declaredRuntime: DECLARED_RUNTIME,
+        a1ScriptSha256: fileSha256(A1_SCRIPT_PATH),
+        commonScriptSha256: fileSha256(COMMON_SCRIPT_PATH),
+        a1ScriptMatched: fileSha256(A1_SCRIPT_PATH) === EXPECTED_A1_SHA256,
+        commonScriptMatched: fileSha256(COMMON_SCRIPT_PATH) === EXPECTED_COMMON_SHA256,
+        digestVerified,
+      },
+    });
   });
 
-  app.get('/api/chambers/a3/status', async (_req, res) => {
-    const runtimeProbe = await probePythonRuntime();
-    const a3Sha = fileSha256(A3_SCRIPT_PATH);
-    const commonSha = fileSha256(COMMON_SCRIPT_PATH);
+  // ---- A3: Manual Job Ingress (evidence processor) ----
+  app.get('/api/chambers/a3/status', (_req, res) => {
+    const runtime = probePythonRuntime();
     const modulePresent = fs.existsSync(A3_SCRIPT_PATH) && fs.existsSync(COMMON_SCRIPT_PATH);
-    const a3ScriptMatched = a3Sha === EXPECTED_A3_SHA256;
-    const commonScriptMatched = commonSha === EXPECTED_COMMON_SHA256;
-
-    let defaultScoutNamespaceUuidAvailable = false;
-    let defaultScoutNamespaceUuid: string | null = null;
-    let exportsVerified = false;
-    let pythonExecutable: string | null = runtimeProbe.sysExecutable;
-    let pythonVersion: string | null = runtimeProbe.pythonVersion;
-    let pythonVersionInfo: [number, number, number] | null = runtimeProbe.versionInfo;
-    let runtimeCompatible = runtimeProbe.compatible;
-    let runtimeError: string | null = runtimeProbe.error;
-
-    if (modulePresent && a3ScriptMatched && commonScriptMatched && runtimeProbe.configuredExecutable) {
-      try {
-        const probe = await runPythonJson(runtimeProbe.configuredExecutable, PYTHON_A3_STATUS_SCRIPT, {
-          mara_a_dir: MARA_A_DIR,
-        });
-        if (typeof probe.sysExecutable === 'string') {
-          pythonExecutable = probe.sysExecutable;
-        }
-        if (typeof probe.pythonVersion === 'string') {
-          pythonVersion = probe.pythonVersion;
-        }
-        if (Array.isArray(probe.pythonVersionInfo) && probe.pythonVersionInfo.length >= 3) {
-          pythonVersionInfo = [
-            Number(probe.pythonVersionInfo[0]),
-            Number(probe.pythonVersionInfo[1]),
-            Number(probe.pythonVersionInfo[2]),
-          ];
-        }
-        runtimeCompatible = Boolean(probe.runtimeCompatible);
-        runtimeError = typeof probe.runtimeError === 'string' ? probe.runtimeError : null;
-        defaultScoutNamespaceUuidAvailable = Boolean(probe.defaultScoutNamespaceUuidAvailable);
-        defaultScoutNamespaceUuid =
-          typeof probe.defaultScoutNamespaceUuid === 'string'
-            ? probe.defaultScoutNamespaceUuid
-            : null;
-        exportsVerified = Boolean(probe.exportsVerified);
-      } catch (err) {
-        defaultScoutNamespaceUuidAvailable = false;
-        exportsVerified = false;
-        runtimeCompatible = false;
-        runtimeError = err instanceof Error ? err.message : String(err);
-      }
-    }
-
-    const ok =
-      modulePresent &&
-      a3ScriptMatched &&
-      commonScriptMatched &&
-      runtimeCompatible &&
-      Boolean(pythonExecutable) &&
-      Boolean(pythonVersion) &&
-      defaultScoutNamespaceUuidAvailable &&
-      exportsVerified;
-
-    res.json({
-      ok,
+    res.status(200).json({
+      ok: true,
       modulePresent,
-      pythonExecutable,
-      pythonVersion,
-      pythonVersionInfo,
-      runtimeCompatible,
-      runtimeError,
+      pythonExecutable: runtime.executable,
+      pythonVersion: runtime.version,
+      pythonVersionInfo: runtime.versionInfo,
+      runtimeCompatible: runtime.compatible,
+      runtimeError: runtime.error ?? null,
       declaredRuntime: DECLARED_RUNTIME,
-      defaultScoutNamespaceUuidAvailable,
-      defaultScoutNamespaceUuid,
+      defaultScoutNamespaceUuidAvailable: false,
+      defaultScoutNamespaceUuid: null,
       sourceIntegrity: {
-        a3ScriptPath: 'Mara/A/a3/a3_evidence_processor.py',
-        a3ScriptSha256: a3Sha,
-        a3ScriptMatched,
-        commonScriptPath: 'Mara/A/common.py',
-        commonScriptSha256: commonSha,
-        commonScriptMatched,
+        a3ScriptPath: A3_SCRIPT_PATH,
+        a3ScriptSha256: fileSha256(A3_SCRIPT_PATH),
+        a3ScriptMatched: fileSha256(A3_SCRIPT_PATH) === EXPECTED_A3_SHA256,
+        commonScriptPath: COMMON_SCRIPT_PATH,
+        commonScriptSha256: fileSha256(COMMON_SCRIPT_PATH),
+        commonScriptMatched: fileSha256(COMMON_SCRIPT_PATH) === EXPECTED_COMMON_SHA256,
       },
       upstreamChambers: {
         A1: 'Disconnected (Manual Ingress)',
@@ -692,37 +442,6 @@ async function startServer() {
   });
 
   app.post('/api/chambers/a3/manual-submit', async (req, res) => {
-    const a3Sha = fileSha256(A3_SCRIPT_PATH);
-    const commonSha = fileSha256(COMMON_SCRIPT_PATH);
-    const runtimeProbe = await probePythonRuntime();
-
-    if (!fs.existsSync(A3_SCRIPT_PATH) || !fs.existsSync(COMMON_SCRIPT_PATH)) {
-      res.status(503).json({
-        ok: false,
-        errorType: 'MissingModuleSource',
-        message: 'Reconstructed A3 Python files were not found on disk.',
-      });
-      return;
-    }
-
-    if (a3Sha !== EXPECTED_A3_SHA256 || commonSha !== EXPECTED_COMMON_SHA256) {
-      res.status(500).json({
-        ok: false,
-        errorType: 'SourceIntegrityMismatch',
-        message: 'A3 or common Python source SHA-256 mismatch.',
-      });
-      return;
-    }
-
-    if (!runtimeProbe.compatible || !runtimeProbe.configuredExecutable) {
-      res.status(503).json({
-        ok: false,
-        errorType: runtimeProbe.pythonVersion ? 'IncompatiblePythonRuntime' : 'RuntimeUnavailable',
-        message: runtimeProbe.error ?? 'Python 3.12 interpreter is unavailable.',
-      });
-      return;
-    }
-
     const body = (req.body ?? {}) as {
       raw_posting?: unknown;
       company?: unknown;
@@ -731,99 +450,436 @@ async function startServer() {
       pay?: unknown;
       source_url?: unknown;
       run_id?: unknown;
-      submission_id?: unknown;
-      operation_id?: unknown;
-      prior_a3_ref?: unknown;
-      intake_ref?: unknown;
       store_dir?: unknown;
     };
-
-    let resolvedStore: { absPath: string; relPath: string };
-    let priorA3Ref: Record<string, unknown> | null = null;
-    let intakeRef: Record<string, unknown> | null = null;
-
-    try {
-      resolvedStore = resolveSafeStoreDir(body.store_dir);
-      priorA3Ref = validateStoreRefPath(body.prior_a3_ref, resolvedStore.absPath, 'prior_a3_ref');
-      intakeRef = validateStoreRefPath(body.intake_ref, resolvedStore.absPath, 'intake_ref');
-    } catch (err) {
+    if (typeof body.raw_posting !== 'string' || body.raw_posting.length === 0) {
       res.status(400).json({
         ok: false,
-        errorType: 'A3ProcessingError',
-        message: err instanceof Error ? err.message : String(err),
+        errorType: 'A3InputError',
+        message: 'raw_posting must be a non-empty string.',
       });
       return;
     }
-
-    const operationId =
-      typeof body.operation_id === 'string' && body.operation_id.trim().length > 0
-        ? body.operation_id.trim()
-        : `OP-MAN-${crypto.randomUUID().slice(0, 8)}`;
-
+    if (!fs.existsSync(A3_SCRIPT_PATH) || !fs.existsSync(COMMON_SCRIPT_PATH)) {
+      res.status(503).json({
+        ok: false,
+        errorType: 'ModuleNotPresent',
+        message: 'A3 module files are not present.',
+      });
+      return;
+    }
+    const runtime = probePythonRuntime();
+    if (!runtime.compatible) {
+      res.status(503).json({
+        ok: false,
+        errorType: 'RuntimeIncompatible',
+        message: runtime.error ?? 'Python 3.12 is required.',
+      });
+      return;
+    }
+    if (
+      fileSha256(A3_SCRIPT_PATH) !== EXPECTED_A3_SHA256 ||
+      fileSha256(COMMON_SCRIPT_PATH) !== EXPECTED_COMMON_SHA256
+    ) {
+      res.status(500).json({
+        ok: false,
+        errorType: 'SourceIntegrityMismatch',
+        message: 'A3 source hash mismatch.',
+      });
+      return;
+    }
+    let storeDir: string;
     try {
-      const outcome = await runPythonJson(
-        runtimeProbe.configuredExecutable,
-        PYTHON_A3_MANUAL_BRIDGE_SCRIPT,
-        {
-          mara_a_dir: MARA_A_DIR,
-          store_dir: resolvedStore.absPath,
-          store_dir_rel: resolvedStore.relPath,
-          raw_posting: body.raw_posting ?? null,
-          company: body.company ?? null,
-          title: body.title ?? null,
-          location: body.location ?? null,
-          pay: body.pay ?? null,
-          source_url: body.source_url ?? null,
-          run_id: body.run_id ?? null,
-          submission_id: body.submission_id ?? null,
-          operation_id: operationId,
-          prior_a3_ref: priorA3Ref,
-          intake_ref: intakeRef,
-        }
-      );
+      storeDir = resolveSafeStoreDir(body.store_dir);
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        errorType: 'A3InputError',
+        message: err instanceof Error ? err.message : 'Invalid store_dir.',
+      });
+      return;
+    }
+    fs.mkdirSync(storeDir, { recursive: true });
+    const python = resolveConfiguredPythonExecutable();
+    if (!python) {
+      res.status(503).json({
+        ok: false,
+        errorType: 'RuntimeIncompatible',
+        message: 'No Python 3.12 executable found.',
+      });
+      return;
+    }
+    const bridge = `
+import json, sys
+sys.path.insert(0, 'Mara/A')
+sys.path.insert(0, 'Mara/A/a3')
+from a3_evidence_processor import manual_ingest_job, A3_EVIDENCE_SCHEMA_VERSION
+from common import utc_now_iso
 
-      if (!outcome.ok) {
-        const statusCode =
-          outcome.errorType === 'IncompatiblePythonRuntime' ? 503 : 400;
-        res.status(statusCode).json({
+def main():
+    payload = json.load(sys.stdin)
+    result = manual_ingest_job(
+        raw_posting=payload.get('raw_posting', ''),
+        company=payload.get('company'),
+        title=payload.get('title'),
+        location=payload.get('location'),
+        pay=payload.get('pay'),
+        source_url=payload.get('source_url'),
+        run_id=payload.get('run_id'),
+        store_dir=payload.get('store_dir'),
+    )
+    print(json.dumps({'ok': True, 'schema_version': A3_EVIDENCE_SCHEMA_VERSION, 'generated_at': utc_now_iso(), **result}, default=str))
+
+main()
+`;
+    const outcome = await runPythonJson(python, bridge, {
+      raw_posting: body.raw_posting,
+      company: typeof body.company === 'string' ? body.company : null,
+      title: typeof body.title === 'string' ? body.title : null,
+      location: typeof body.location === 'string' ? body.location : null,
+      pay: typeof body.pay === 'string' ? body.pay : null,
+      source_url: typeof body.source_url === 'string' ? body.source_url : null,
+      run_id: typeof body.run_id === 'string' ? body.run_id : null,
+      store_dir: storeDir,
+    });
+    if (!outcome.ok || !outcome.parsed || typeof outcome.parsed !== 'object') {
+      res.status(500).json({
+        ok: false,
+        errorType: 'A3SubmitFailed',
+        message: outcome.stderr || 'A3 submit returned no JSON.',
+      });
+      return;
+    }
+    res.status(200).json(outcome.parsed);
+  });
+
+  // ---- B1: Decouple posting (Mara/B/b1) ----
+  const B1_RUNNER_PATH = path.resolve(ROOT_DIR, 'Mara/B/b1/b1_runner.py');
+  const B1_SCRIPT_PATH = path.resolve(ROOT_DIR, 'Mara/B/b1/b1_decouple.py');
+  const B_COMMON_SCRIPT_PATH = path.resolve(ROOT_DIR, 'Mara/B/common.py');
+
+  function b1ModulePresent(): boolean {
+    return (
+      fs.existsSync(B1_RUNNER_PATH) &&
+      fs.existsSync(B1_SCRIPT_PATH) &&
+      fs.existsSync(B_COMMON_SCRIPT_PATH)
+    );
+  }
+
+  function b1SourceIntegrity() {
+    return {
+      commonScriptPath: B_COMMON_SCRIPT_PATH,
+      commonScriptSha256: fileSha256(B_COMMON_SCRIPT_PATH),
+      commonScriptMatched: fileSha256(B_COMMON_SCRIPT_PATH) === EXPECTED_B_COMMON_SHA256,
+      b1ScriptPath: B1_SCRIPT_PATH,
+      b1ScriptSha256: fileSha256(B1_SCRIPT_PATH),
+      b1ScriptMatched: fileSha256(B1_SCRIPT_PATH) === EXPECTED_B1_SHA256,
+    };
+  }
+
+  app.get('/api/chambers/b1/status', async (req, res) => {
+    if (!b1ModulePresent()) {
+      res.status(503).json({
+        ok: false,
+        modulePresent: false,
+        pythonExecutable: null,
+        pythonVersion: null,
+        runtimeCompatible: false,
+        declaredRuntime: 'Python 3.12.x',
+        sourceIntegrity: b1SourceIntegrity(),
+        upstreamChambers: {
+          A1: 'Disconnected (Manual Ingress)',
+          A2: 'Disconnected (Manual Ingress)',
+        },
+        downstreamChamber: { B2: 'Not connected' },
+      });
+      return;
+    }
+    const python = resolveConfiguredPythonExecutable();
+    const args = ['--action', 'status'];
+    const storeDirRaw = typeof req.query.storeDir === 'string' ? req.query.storeDir : undefined;
+    if (storeDirRaw) {
+      try {
+        args.push('--store-dir', resolveSafeBStoreDir(storeDirRaw));
+      } catch (err) {
+        res.status(400).json({
           ok: false,
-          errorType: typeof outcome.errorType === 'string' ? outcome.errorType : 'A3ProcessingError',
-          message: typeof outcome.message === 'string' ? outcome.message : 'A3 manual submission failed.',
+          modulePresent: true,
+          pythonExecutable: python,
+          pythonVersion: null,
+          runtimeCompatible: false,
+          runtimeError: err instanceof Error ? err.message : 'Invalid storeDir.',
+          declaredRuntime: 'Python 3.12.x',
+          sourceIntegrity: b1SourceIntegrity(),
+          upstreamChambers: {
+            A1: 'Disconnected (Manual Ingress)',
+            A2: 'Disconnected (Manual Ingress)',
+          },
+          downstreamChamber: { B2: 'Not connected' },
         });
         return;
       }
-
-      res.json(outcome);
-    } catch (err) {
+    }
+    const outcome = await runPythonRunnerFile(python ?? '', B1_RUNNER_PATH, args, {});
+    if (!outcome.ok || !outcome.parsed || typeof outcome.parsed !== 'object') {
       res.status(500).json({
         ok: false,
-        errorType: 'PythonExecutionError',
-        message: err instanceof Error ? err.message : String(err),
+        modulePresent: true,
+        pythonExecutable: python,
+        pythonVersion: null,
+        runtimeCompatible: false,
+        runtimeError: outcome.stderr || 'B1 status runner returned no JSON.',
+        declaredRuntime: 'Python 3.12.x',
+        sourceIntegrity: b1SourceIntegrity(),
+        upstreamChambers: {
+          A1: 'Disconnected (Manual Ingress)',
+          A2: 'Disconnected (Manual Ingress)',
+        },
+        downstreamChamber: { B2: 'Not connected' },
       });
+      return;
     }
+    const runnerStatus = outcome.parsed as {
+      ok: boolean;
+      runtime: {
+        python_executable: string;
+        python_version: string;
+        declared_runtime: string;
+        exact_312: boolean;
+        sources: Record<string, { path: string; sha256: string; verified: boolean }>;
+      };
+      store_state: unknown;
+    };
+    const sources = runnerStatus.runtime?.sources ?? {};
+    const commonSource = sources['common.py'] ?? {
+      path: B_COMMON_SCRIPT_PATH,
+      sha256: fileSha256(B_COMMON_SCRIPT_PATH) ?? '',
+      verified: false,
+    };
+    const b1Source = sources['b1_decouple.py'] ?? {
+      path: B1_SCRIPT_PATH,
+      sha256: fileSha256(B1_SCRIPT_PATH) ?? '',
+      verified: false,
+    };
+    res.status(200).json({
+      ok: Boolean(runnerStatus.ok),
+      modulePresent: true,
+      pythonExecutable: runnerStatus.runtime?.python_executable ?? python,
+      pythonVersion: runnerStatus.runtime?.python_version ?? null,
+      runtimeCompatible: Boolean(runnerStatus.runtime?.exact_312),
+      declaredRuntime: runnerStatus.runtime?.declared_runtime ?? 'Python 3.12.x',
+      sourceIntegrity: {
+        commonScriptPath: commonSource.path,
+        commonScriptSha256: commonSource.sha256,
+        commonScriptMatched: Boolean(commonSource.verified),
+        b1ScriptPath: b1Source.path,
+        b1ScriptSha256: b1Source.sha256,
+        b1ScriptMatched: Boolean(b1Source.verified),
+      },
+      upstreamChambers: {
+        A1: 'Disconnected (Manual Ingress)',
+        A2: 'Disconnected (Manual Ingress)',
+      },
+      downstreamChamber: { B2: 'Not connected' },
+      storeState: runnerStatus.store_state ?? null,
+    });
   });
 
-  if (process.env.NODE_ENV === 'production') {
-    const distDir = path.resolve(ROOT_DIR, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
-  } else {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  }
+  app.post('/api/chambers/b1/execute', async (req, res) => {
+    const body = (req.body ?? {}) as {
+      store_dir?: unknown;
+      sealed_a_envelope?: unknown;
+      sidecar?: unknown;
+      expected_run_id?: unknown;
+      expected_target_id?: unknown;
+      expected_candidate_id?: unknown;
+    };
+    if (!b1ModulePresent()) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'ModuleNotPresent',
+        message: 'B1 module files are not present.',
+      });
+      return;
+    }
+    const runtime = probePythonRuntime();
+    if (!runtime.compatible) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RuntimeIncompatible',
+        message: runtime.error ?? 'Python 3.12 is required for B1.',
+      });
+      return;
+    }
+    if (
+      fileSha256(B_COMMON_SCRIPT_PATH) !== EXPECTED_B_COMMON_SHA256 ||
+      fileSha256(B1_SCRIPT_PATH) !== EXPECTED_B1_SHA256
+    ) {
+      res.status(500).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'SourceIntegrityMismatch',
+        message: 'B1 source hash mismatch; refusing to run.',
+      });
+      return;
+    }
+    if (
+      !body.sealed_a_envelope ||
+      typeof body.sealed_a_envelope !== 'object' ||
+      !body.sidecar ||
+      typeof body.sidecar !== 'object'
+    ) {
+      res.status(400).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'B1IngressError',
+        message: 'execute requires sealed_a_envelope and sidecar.',
+      });
+      return;
+    }
+    let storeDir: string;
+    try {
+      storeDir = resolveSafeBStoreDir(body.store_dir);
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'B1IngressError',
+        message: err instanceof Error ? err.message : 'Invalid store_dir.',
+      });
+      return;
+    }
+    fs.mkdirSync(storeDir, { recursive: true });
+    const python = resolveConfiguredPythonExecutable();
+    if (!python) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RuntimeIncompatible',
+        message: 'No Python 3.12 executable found.',
+      });
+      return;
+    }
+    const outcome = await runPythonRunnerFile(
+      python,
+      B1_RUNNER_PATH,
+      ['--action', 'execute', '--store-dir', storeDir],
+      {
+        sealed_a_envelope: body.sealed_a_envelope,
+        sidecar: body.sidecar,
+        expected_run_id: body.expected_run_id ?? null,
+        expected_target_id: body.expected_target_id ?? null,
+        expected_candidate_id: body.expected_candidate_id ?? null,
+      },
+    );
+    if (!outcome.ok || !outcome.parsed || typeof outcome.parsed !== 'object') {
+      res.status(500).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RunnerError',
+        message: outcome.stderr || 'B1 runner returned no JSON.',
+      });
+      return;
+    }
+    res.status(200).json(outcome.parsed);
+  });
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`MARA server listening on http://0.0.0.0:${PORT}`);
+  app.post('/api/chambers/b1/seal', async (req, res) => {
+    const body = (req.body ?? {}) as { store_dir?: unknown };
+    if (!b1ModulePresent()) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'ModuleNotPresent',
+        message: 'B1 module files are not present.',
+      });
+      return;
+    }
+    const runtime = probePythonRuntime();
+    if (!runtime.compatible) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RuntimeIncompatible',
+        message: runtime.error ?? 'Python 3.12 is required for B1.',
+      });
+      return;
+    }
+    if (
+      fileSha256(B_COMMON_SCRIPT_PATH) !== EXPECTED_B_COMMON_SHA256 ||
+      fileSha256(B1_SCRIPT_PATH) !== EXPECTED_B1_SHA256
+    ) {
+      res.status(500).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'SourceIntegrityMismatch',
+        message: 'B1 source hash mismatch; refusing to run.',
+      });
+      return;
+    }
+    let storeDir: string;
+    try {
+      storeDir = resolveSafeBStoreDir(body.store_dir);
+    } catch (err) {
+      res.status(400).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'B1IngressError',
+        message: err instanceof Error ? err.message : 'Invalid store_dir.',
+      });
+      return;
+    }
+    const python = resolveConfiguredPythonExecutable();
+    if (!python) {
+      res.status(503).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RuntimeIncompatible',
+        message: 'No Python 3.12 executable found.',
+      });
+      return;
+    }
+    const outcome = await runPythonRunnerFile(
+      python,
+      B1_RUNNER_PATH,
+      ['--action', 'seal', '--store-dir', storeDir],
+      {},
+    );
+    if (!outcome.ok || !outcome.parsed || typeof outcome.parsed !== 'object') {
+      res.status(500).json({
+        ok: false,
+        chamber: 'B1',
+        status: 'FAIL',
+        errorType: 'RunnerError',
+        message: outcome.stderr || 'B1 runner returned no JSON.',
+      });
+      return;
+    }
+    res.status(200).json(outcome.parsed);
+  });
+
+  // SPA fallback (Vite build output)
+  app.get('*', (_req, res) => {
+    res.sendFile(path.resolve(ROOT_DIR, 'dist/index.html'));
+  });
+
+  app.listen(PORT, () => {
+    console.log(`MARA Operator Workbench server listening on http://localhost:${PORT}`);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+startServer();
