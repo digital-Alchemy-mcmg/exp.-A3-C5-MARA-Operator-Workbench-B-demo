@@ -3,6 +3,8 @@ import { buildChamberInputSubmission } from './moduleRegistry';
 import {
   A3ServerStatus,
   AdmittedPosting,
+  B1DecoupleDraft,
+  B1ServerStatus,
   ChamberAttemptRecord,
   ChamberEgressSnapshot,
   ChamberExecutionEvent,
@@ -143,6 +145,15 @@ export function createInitialState(entryMode: EntryMode = 'supplied_job'): Workf
       runId: '',
     },
     a3ServerStatus: null,
+    b1DecoupleDraft: {
+      rawPosting: '',
+      runId: '',
+      targetId: '',
+      candidateId: null,
+      requirementsTaxonomy: [],
+      lineage: 'direct',
+    },
+    b1ServerStatus: null,
     voyant: {
       url: '',
       status: 'unverified',
@@ -228,7 +239,10 @@ export function canStartChamber(
     return false;
   }
   if (chamberId === 'B1') {
-    return state.voyant.status === 'reachable' && isJobAvailableForB1(state);
+    return isB1DecoupleReady(state) && isB1ServerReady(state);
+  }
+  if (chamberId === 'B2') {
+    return state.chambers.B1.status === 'approved' && isB1Sealed(state);
   }
   return true;
 }
@@ -373,11 +387,11 @@ export function getChamberStatusText(
       return 'Ready to start';
     }
     if (chamberId === 'B1') {
-      if (!isJobAvailableForB1(state)) {
-        return 'Awaiting posting';
+    if (!isB1DecoupleReady(state)) {
+      return 'Awaiting B1 intake';
       }
-      if (state.voyant.status !== 'reachable') {
-        return 'Awaiting corpus check';
+    if (!isB1ServerReady(state)) {
+      return 'Awaiting B1 bridge';
       }
       return 'Ready to start';
     }
@@ -515,6 +529,64 @@ export function setA3ServerStatus(
     ...state,
     a3ServerStatus: status,
   };
+}
+export function updateB1DecoupleDraft(
+  state: WorkflowState,
+  draft: B1DecoupleDraft,
+): WorkflowState {
+  return {
+    ...state,
+    b1DecoupleDraft: draft,
+  };
+}
+
+export function setB1ServerStatus(
+  state: WorkflowState,
+  status: B1ServerStatus | null,
+): WorkflowState {
+  return {
+    ...state,
+    b1ServerStatus: status,
+  };
+}
+
+export function isB1DecoupleReady(state: WorkflowState): boolean {
+  const draft = state.b1DecoupleDraft;
+  if (!draft) {
+    return false;
+  }
+  if (!draft.rawPosting.trim()) {
+    return false;
+  }
+  if (!draft.runId.trim() || !draft.targetId.trim()) {
+    return false;
+  }
+  const valid = draft.requirementsTaxonomy.filter(
+    (item) =>
+      item.label.trim() !== '' &&
+      (item.classification === 'HARD_REQUIREMENT' ||
+        item.classification === 'SOFT_REQUIREMENT'),
+  );
+  return valid.length >= 1;
+}
+
+export function isB1ServerReady(state: WorkflowState): boolean {
+  const status = state.b1ServerStatus;
+  return Boolean(
+    status &&
+      status.ok &&
+      status.runtimeCompatible &&
+      status.sourceIntegrity.commonScriptMatched &&
+      status.sourceIntegrity.b1ScriptMatched,
+  );
+}
+
+export function isB1Sealed(state: WorkflowState): boolean {
+  const egress = state.chambers.B1.runtime.egress;
+  const payload = egress?.payload as
+    | { seal_receipt?: { status?: string } }
+    | undefined;
+  return payload?.seal_receipt?.status === 'SEALED';
 }
 
 export function setVoyantUrl(state: WorkflowState, url: string): WorkflowState {
