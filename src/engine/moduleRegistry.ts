@@ -1,5 +1,6 @@
 import { CHAMBER_DEFINITIONS } from '../data/workflowStructure';
 import { A3ManualSuccessResponse, a3ModuleAdapter } from '../modules/a3ModuleAdapter';
+import { b1ModuleAdapter } from '../modules/b1ModuleAdapter';
 import {
   ChamberDependencyItem,
   ChamberExecutionMode,
@@ -17,6 +18,7 @@ export const EMPTY_MODULE_REGISTRY: ChamberModuleRegistry = {};
 
 export const DEFAULT_MODULE_REGISTRY: ChamberModuleRegistry = {
   A3: a3ModuleAdapter,
+  B1: b1ModuleAdapter,
 };
 
 export function getChamberModuleAdapter(
@@ -243,96 +245,65 @@ export function buildChamberInputSubmission(
       }
     );
   } else if (chamberId === 'B1') {
-    const a5 = state.chambers.A5;
-    const hasAdmitted = state.entryMode === 'supplied_job' && state.admittedPosting !== null;
-    const hasA5 = a5.status === 'approved';
-    const voyantReady = state.voyant.status === 'reachable';
+  const draft = state.b1DecoupleDraft;
+  const hasDraft = Boolean(
+    draft && draft.rawPosting.trim() && draft.runId.trim() && draft.targetId.trim(),
+  );
+  const validTaxonomy = (draft?.requirementsTaxonomy ?? []).filter(
+    (item) =>
+      item.label.trim() !== '' &&
+      (item.classification === 'HARD_REQUIREMENT' ||
+        item.classification === 'SOFT_REQUIREMENT'),
+  );
+  const hasTaxonomy = validTaxonomy.length >= 1;
 
-    if (hasAdmitted && state.admittedPosting) {
-      source = `Admitted posting ${state.admittedPosting.jobId}`;
-      version = state.admittedPosting.jobId;
-      payload = {
-        posting: state.admittedPosting,
-        voyant: {
-          url: state.voyant.url || null,
-          status: state.voyant.status,
-          corpusLabel: state.voyant.corpusLabel,
-          documentCount: state.voyant.documentCount,
-        },
-      };
-      upstreamReferences.push({
-        chamberId: 'operator',
-        label: `${state.admittedPosting.title} (${state.admittedPosting.organization})`,
-        artifactId: state.admittedPosting.jobId,
-        version: state.admittedPosting.jobId,
-        available: true,
-      });
-    } else if (hasA5) {
-      source = a5.egress?.artifactId ? `A5 approved artifact ${a5.egress.artifactId}` : 'A5 Disposition';
-      version = a5.approvedVersion;
-      payload = {
-        upstreamPayload: a5.egress?.payload ?? null,
-        voyant: {
-          url: state.voyant.url || null,
-          status: state.voyant.status,
-          corpusLabel: state.voyant.corpusLabel,
-          documentCount: state.voyant.documentCount,
-        },
-      };
-      upstreamReferences.push({
-        chamberId: 'A5',
-        label: 'A5 Disposition',
-        artifactId: a5.egress?.artifactId ?? null,
-        version: a5.approvedVersion,
-        available: true,
-      });
-    } else {
-      source = null;
-      version = null;
-      payload = null;
-      upstreamReferences.push({
-        chamberId: state.entryMode === 'supplied_job' ? 'operator' : 'A5',
-        label: state.entryMode === 'supplied_job' ? 'Supplied posting admission' : 'A5 Disposition',
-        artifactId: null,
-        version: null,
-        available: false,
-      });
-    }
+  if (hasDraft && draft) {
+    source = `B1 decouple draft ${draft.runId}`;
+    version = draft.runId;
+    payload = {
+      rawPosting: draft.rawPosting,
+      runId: draft.runId,
+      targetId: draft.targetId,
+      candidateId: draft.candidateId ?? null,
+      requirementsTaxonomy: draft.requirementsTaxonomy,
+      lineage: draft.lineage,
+    };
+    upstreamReferences.push({
+      chamberId: 'A5',
+      label: 'A5 Disposition or admitted supplied posting',
+      artifactId: state.admittedPosting?.jobId ?? null,
+      version: state.admittedPosting?.jobId ?? null,
+      available:
+        state.entryMode === 'supplied_job' && state.admittedPosting !== null,
+    });
+  }
 
-    const postingReady = hasAdmitted || hasA5;
-    requiredFields.push(
-      {
-        key: 'posting',
-        label: 'Admitted job posting',
-        required: true,
-        present: postingReady,
-        value: state.admittedPosting?.jobId ?? a5.approvedVersion ?? undefined,
-      },
-      {
-        key: 'voyantCorpus',
-        label: 'Reachable Voyant corpus URL',
-        required: true,
-        present: voyantReady,
-        value: state.voyant.url || undefined,
-      }
-    );
-
-    validationResults.push(
-      {
-        field: 'posting',
-        valid: postingReady,
-        message: postingReady
-          ? `Posting target available (${version ?? 'approved'}).`
-          : 'Awaiting admitted posting or approved A5 disposition.',
-      },
-      {
-        field: 'voyantCorpus',
-        valid: voyantReady,
-        message: voyantReady
-          ? `Voyant corpus reachable (${state.voyant.url}).`
-          : 'Voyant corpus URL has not passed reachability check.',
-      }
-    );
+  validationResults.push(
+    {
+      field: 'rawPosting',
+      valid: Boolean(draft?.rawPosting.trim()),
+      message: draft?.rawPosting.trim()
+        ? 'Raw posting present.'
+        : 'Raw posting is empty — enter and admit a posting first.',
+    },
+    {
+      field: 'runId',
+      valid: Boolean(draft?.runId.trim()),
+      message: draft?.runId.trim() ? 'Run id present.' : 'Run id is empty.',
+    },
+    {
+      field: 'targetId',
+      valid: Boolean(draft?.targetId.trim()),
+      message: draft?.targetId.trim() ? 'Target id present.' : 'Target id is empty.',
+    },
+    {
+      field: 'requirementsTaxonomy',
+      valid: hasTaxonomy,
+      message: hasTaxonomy
+        ? `${validTaxonomy.length} requirement(s) in the taxonomy.`
+        : 'Add at least one requirement with a label and a HARD_REQUIREMENT or SOFT_REQUIREMENT classification.',
+    },
+  );
   } else {
     const upstreamId = getUpstreamChamberId(chamberId);
     const upstream = upstreamId ? state.chambers[upstreamId] : null;
@@ -520,28 +491,10 @@ export function buildChamberDependencies(
         : 'Not connected — operating with local session state only.',
   });
 
-  if (chamberId === 'B1') {
-    items.push({
-      id: 'service-voyant',
-      kind: 'external_service',
-      name: 'Voyant corpus service',
-      status:
-        state.voyant.status === 'reachable'
-          ? 'available'
-          : state.voyant.status === 'unreachable'
-          ? 'disconnected'
-          : 'unverified',
-      detail:
-        state.voyant.status === 'reachable'
-          ? `Reachable at ${state.voyant.url}${state.voyant.documentCount !== null ? ` (${state.voyant.documentCount} documents)` : ''}`
-          : state.voyant.status === 'unreachable'
-          ? 'Unreachable — service disconnected or invalid URL.'
-          : 'Not checked yet.',
-    });
-  }
 
   if (adapter?.requiredDependencies) {
     const a3Status = chamberId === 'A3' ? state.a3ServerStatus : null;
+  const b1Status = chamberId === 'B1' ? state.b1ServerStatus : null;
     for (const dep of adapter.requiredDependencies) {
       if (chamberId === 'A3' && a3Status) {
         if (dep.id === 'dep-a3-python-runtime') {
@@ -596,6 +549,48 @@ export function buildChamberDependencies(
           continue;
         }
       }
+    if (chamberId === 'B1' && b1Status) {
+      if (dep.id === 'dep-python-runtime') {
+        const hasPy = Boolean(b1Status.pythonVersion && b1Status.pythonExecutable);
+        const isCompatible =
+          b1Status.runtimeCompatible ??
+          Boolean(b1Status.pythonVersion?.startsWith('Python 3.12.'));
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: !hasPy ? 'missing' : !isCompatible ? 'incompatible' : 'available',
+          detail: hasPy
+            ? `${b1Status.pythonVersion} (${b1Status.pythonExecutable}) · ${isCompatible ? 'Compatible with' : 'INCOMPATIBLE with'} declared ${b1Status.declaredRuntime}`
+            : `Python 3.12.x interpreter unavailable on host (${b1Status.declaredRuntime}).`,
+        });
+        continue;
+      }
+      if (dep.id === 'dep-b1-source') {
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: b1Status.sourceIntegrity.b1ScriptMatched ? 'available' : 'missing',
+          detail: b1Status.sourceIntegrity.b1ScriptMatched
+            ? `b1_decouple.py sha256 matched (${b1Status.sourceIntegrity.b1ScriptSha256 ?? 'unknown'}).`
+            : `b1_decouple.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'}).`,
+        });
+        continue;
+      }
+      if (dep.id === 'dep-common-source') {
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: b1Status.sourceIntegrity.commonScriptMatched ? 'available' : 'missing',
+          detail: b1Status.sourceIntegrity.commonScriptMatched
+            ? `common.py sha256 matched (${b1Status.sourceIntegrity.commonScriptSha256 ?? 'unknown'}).`
+            : `common.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'}).`,
+        });
+        continue;
+      }
+    }
 
       items.push({
         id: dep.id,

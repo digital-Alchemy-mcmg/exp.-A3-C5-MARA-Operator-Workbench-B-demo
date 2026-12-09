@@ -138,6 +138,22 @@ export interface ManualJobIngressDraft {
   runId: string;
 }
 
+export interface B1RequirementDraft {
+  requirement_id: string;
+  label: string;
+  classification: 'HARD_REQUIREMENT' | 'SOFT_REQUIREMENT';
+  wording: string;
+}
+
+export interface B1DecoupleDraft {
+  rawPosting: string;
+  runId: string;
+  targetId: string;
+  candidateId: string | null;
+  requirementsTaxonomy: B1RequirementDraft[];
+  lineage: 'direct' | 'manual-ingress';
+}
+
 export interface A3ServerStatus {
   ok: boolean;
   modulePresent: boolean;
@@ -164,6 +180,32 @@ export interface A3ServerStatus {
   downstreamChamber: {
     A4: string;
   };
+}
+
+export interface B1ServerStatus {
+  ok: boolean;
+  modulePresent: boolean;
+  pythonExecutable: string | null;
+  pythonVersion: string | null;
+  runtimeCompatible?: boolean;
+  runtimeError?: string | null;
+  declaredRuntime: string;
+  sourceIntegrity: {
+    commonScriptPath?: string;
+    commonScriptSha256: string | null;
+    commonScriptMatched: boolean;
+    b1ScriptPath?: string;
+    b1ScriptSha256: string | null;
+    b1ScriptMatched: boolean;
+  };
+  upstreamChambers: {
+    A1: string;
+    A2: string;
+  };
+  downstreamChamber: {
+    B2: string;
+  };
+  storeState?: unknown;
 }
 
 export interface ChamberRuntime {
@@ -247,6 +289,8 @@ export interface WorkflowState {
   scoutCriteria: ScoutSearchCriteria;
   manualJobIngressDraft: ManualJobIngressDraft;
   a3ServerStatus: A3ServerStatus | null;
+  b1DecoupleDraft: B1DecoupleDraft;
+  b1ServerStatus: B1ServerStatus | null;
   voyant: VoyantSessionState;
   disapproveDraft: string;
   isDisapproveOpen: boolean;

@@ -27,9 +27,11 @@ import {
   selectChamber,
   selectFlow,
   setA3ServerStatus,
+  setB1ServerStatus,
   setInspectionTab,
   setVoyantUrl,
   submitDisapproveReason,
+  updateB1DecoupleDraft,
   updateChamberProgress,
   updateDisapproveDraft,
   updateManualJobIngressDraft,
@@ -38,6 +40,8 @@ import {
 } from './engine/workflowEngine';
 import {
   A3ServerStatus,
+  B1DecoupleDraft,
+  B1ServerStatus,
   ChamberExecutionCallbacks,
   ChamberExecutionHandle,
   ChamberId,
@@ -132,9 +136,71 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
         );
       });
   };
+const probeB1Status = () => {
+  fetch('/api/chambers/b1/status')
+    .then((res) => res.json())
+    .then((data) => {
+      if (!data || typeof data !== 'object') {
+        return;
+      }
+      const d = data as Partial<B1ServerStatus> & { ok?: boolean };
+      setState((prev) =>
+        setB1ServerStatus(prev, {
+          ok: d.ok ?? false,
+          modulePresent: d.modulePresent ?? false,
+          pythonExecutable: d.pythonExecutable ?? null,
+          pythonVersion: d.pythonVersion ?? null,
+          runtimeCompatible: d.runtimeCompatible ?? false,
+          declaredRuntime: d.declaredRuntime ?? 'Python 3.12.x',
+          sourceIntegrity: {
+            commonScriptPath: d.sourceIntegrity?.commonScriptPath,
+            commonScriptSha256: d.sourceIntegrity?.commonScriptSha256 ?? null,
+            commonScriptMatched: d.sourceIntegrity?.commonScriptMatched ?? false,
+            b1ScriptPath: d.sourceIntegrity?.b1ScriptPath,
+            b1ScriptSha256: d.sourceIntegrity?.b1ScriptSha256 ?? null,
+            b1ScriptMatched: d.sourceIntegrity?.b1ScriptMatched ?? false,
+          },
+          upstreamChambers: {
+            A1: d.upstreamChambers?.A1 ?? 'Disconnected (Manual Ingress)',
+            A2: d.upstreamChambers?.A2 ?? 'Disconnected (Manual Ingress)',
+          },
+          downstreamChamber: {
+            B2: d.downstreamChamber?.B2 ?? 'Not connected',
+          },
+          storeState: d.storeState,
+        }),
+      );
+    })
+    .catch(() => {
+      setState((prev) =>
+        setB1ServerStatus(prev, {
+          ok: false,
+          modulePresent: false,
+          pythonExecutable: null,
+          pythonVersion: null,
+          runtimeCompatible: false,
+          declaredRuntime: 'Python 3.12.x',
+          sourceIntegrity: {
+            commonScriptSha256: null,
+            commonScriptMatched: false,
+            b1ScriptSha256: null,
+            b1ScriptMatched: false,
+          },
+          upstreamChambers: {
+            A1: 'Disconnected (Manual Ingress)',
+            A2: 'Disconnected (Manual Ingress)',
+          },
+          downstreamChamber: {
+            B2: 'Not connected',
+          },
+        }),
+      );
+    });
+};
 
   useEffect(() => {
     probeA3Status();
+  probeB1Status();
     return () => {
       abortAllRuns();
     };
@@ -244,18 +310,25 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
     });
   };
 
-  const handleSelectEntryMode = (mode: EntryMode) => {
-    abortAllRuns();
-    setState((prev) => {
-      const fresh = createInitialState(mode);
-      return mode === 'scout' && prev.a3ServerStatus
+const handleSelectEntryMode = (mode: EntryMode) => {
+  abortAllRuns();
+  setState((prev) => {
+    const fresh = createInitialState(mode);
+    const withA3 =
+      mode === 'scout' && prev.a3ServerStatus
         ? setA3ServerStatus(fresh, prev.a3ServerStatus)
         : fresh;
-    });
-    if (mode === 'scout') {
-      probeA3Status();
-    }
-  };
+    return mode === 'supplied_job' && prev.b1ServerStatus
+      ? setB1ServerStatus(withA3, prev.b1ServerStatus)
+      : withA3;
+  });
+  if (mode === 'scout') {
+    probeA3Status();
+  }
+  if (mode === 'supplied_job') {
+    probeB1Status();
+  }
+};
 
   const handleStart = (chamberId: ChamberId) => {
     executeChamber(chamberId, false);
@@ -309,7 +382,7 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
     const runtime = snapshot.chambers[chamberId];
     const adapter = getChamberModuleAdapter(moduleRegistry, chamberId);
 
-    if (snapshot.workbook.connectionStatus !== 'connected') {
+  if (snapshot.workbook.connectionStatus !== 'connected' && !adapter?.onOperatorDisposition) {
       setState((prev) => approveChamber(prev, chamberId));
       return;
     }
@@ -461,9 +534,22 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
     setState((prev) => updatePostingDraft(prev, patch));
   };
 
-  const handleAdmitPosting = () => {
-    setState((prev) => admitSuppliedPosting(prev));
-  };
+const handleAdmitPosting = () => {
+  setState((prev) => {
+    const admitted = admitSuppliedPosting(prev);
+    const raw = (admitted.admittedPosting?.segments ?? [])
+      .map((seg) => seg.text)
+      .join('\n')
+      .trim();
+    if (!raw || admitted.b1DecoupleDraft.rawPosting.trim()) {
+      return admitted;
+    }
+    return updateB1DecoupleDraft(admitted, {
+      ...admitted.b1DecoupleDraft,
+      rawPosting: raw,
+    });
+  });
+};
 
   const handleUpdateScoutCriteria = (patch: Partial<ScoutSearchCriteria>) => {
     setState((prev) => updateScoutCriteria(prev, patch));
@@ -476,6 +562,31 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
   const handleA3StatusLoaded = (status: A3ServerStatus) => {
     setState((prev) => setA3ServerStatus(prev, status));
   };
+const handleUpdateB1DecoupleDraft = (patch: Partial<B1DecoupleDraft>) => {
+  setState((prev) =>
+    updateB1DecoupleDraft(prev, { ...prev.b1DecoupleDraft, ...patch }),
+  );
+};
+
+const handleLoadB1Lineage = () => {
+  setState((prev) => {
+    const raw = (prev.admittedPosting?.segments ?? [])
+      .map((seg) => seg.text)
+      .join('\n')
+      .trim();
+    return updateB1DecoupleDraft(prev, {
+      ...prev.b1DecoupleDraft,
+      rawPosting: raw || prev.b1DecoupleDraft.rawPosting,
+      runId: prev.b1DecoupleDraft.runId || 'B1-RUN-01',
+      targetId: prev.b1DecoupleDraft.targetId || 'B1-TGT-01',
+      lineage: 'manual-ingress',
+    });
+  });
+};
+
+const handleB1StatusLoaded = (status: B1ServerStatus) => {
+  setState((prev) => setB1ServerStatus(prev, status));
+};
 
   const activeChamberId = getActiveChamberId(state);
   const activeRuntime = state.chambers[activeChamberId];
@@ -516,6 +627,11 @@ export default function App({ moduleRegistry = DEFAULT_MODULE_REGISTRY }: AppPro
           onUpdateScoutCriteria={handleUpdateScoutCriteria}
           onUpdateManualJobIngressDraft={handleUpdateManualJobIngressDraft}
           onA3StatusLoaded={handleA3StatusLoaded}
+  b1DecoupleDraft={state.b1DecoupleDraft}
+  b1ServerStatus={state.b1ServerStatus}
+        onUpdateB1DecoupleDraft={handleUpdateB1DecoupleDraft}
+        onLoadB1Lineage={handleLoadB1Lineage}
+        onB1StatusLoaded={handleB1StatusLoaded}
         />
       </main>
     </div>
