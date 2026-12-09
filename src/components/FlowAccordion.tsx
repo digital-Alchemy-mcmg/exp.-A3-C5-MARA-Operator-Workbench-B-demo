@@ -10,6 +10,7 @@ import {
   A3ServerStatus,
   B1DecoupleDraft,
   B1ServerStatus,
+  B2ServerStatus,
   ChamberId,
   ChamberModuleRegistry,
   FlowId,
@@ -44,9 +45,11 @@ interface FlowAccordionProps {
   onA3StatusLoaded: (status: A3ServerStatus) => void;
   b1DecoupleDraft: B1DecoupleDraft;
   b1ServerStatus: B1ServerStatus | null;
+  b2ServerStatus: B2ServerStatus | null;
   onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
   onLoadB1Lineage: () => void;
   onB1StatusLoaded: (status: B1ServerStatus) => void;
+  onB2StatusLoaded: (status: B2ServerStatus) => void;
 }
 
 export function FlowAccordion({
@@ -71,9 +74,11 @@ export function FlowAccordion({
   onA3StatusLoaded,
   b1DecoupleDraft,
   b1ServerStatus,
+  b2ServerStatus,
   onUpdateB1DecoupleDraft,
   onLoadB1Lineage,
   onB1StatusLoaded,
+  onB2StatusLoaded,
 }: FlowAccordionProps) {
   return (
     <div className="space-y-4">
@@ -226,9 +231,11 @@ export function FlowAccordion({
               onA3StatusLoaded={onA3StatusLoaded}
         b1DecoupleDraft={b1DecoupleDraft}
         b1ServerStatus={b1ServerStatus}
+      b2ServerStatus={b2ServerStatus}
         onUpdateB1DecoupleDraft={onUpdateB1DecoupleDraft}
         onLoadB1Lineage={onLoadB1Lineage}
         onB1StatusLoaded={onB1StatusLoaded}
+      onB2StatusLoaded={onB2StatusLoaded}
             />
           </section>
         );
