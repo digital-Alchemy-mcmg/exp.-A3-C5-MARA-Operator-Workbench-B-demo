@@ -1,0 +1,42 @@
+    if (chamberId === 'B1' && b1Status) {
+      if (dep.id === 'dep-python-runtime') {
+        const hasPy = Boolean(b1Status.pythonVersion && b1Status.pythonExecutable);
+        const isCompatible =
+          b1Status.runtimeCompatible ??
+          Boolean(b1Status.pythonVersion?.startsWith('Python 3.12.'));
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: !hasPy ? 'missing' : !isCompatible ? 'incompatible' : 'available',
+          detail: hasPy
+            ? `${b1Status.pythonVersion} (${b1Status.pythonExecutable}) · ${isCompatible ? 'Compatible with' : 'INCOMPATIBLE with'} declared ${b1Status.declaredRuntime}`
+            : `Python 3.12.x interpreter unavailable on host (${b1Status.declaredRuntime}).`,
+        });
+        continue;
+      }
+      if (dep.id === 'dep-b1-source') {
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: b1Status.sourceIntegrity.b1ScriptMatched ? 'available' : 'missing',
+          detail: b1Status.sourceIntegrity.b1ScriptMatched
+            ? `b1_decouple.py sha256 matched (${b1Status.sourceIntegrity.b1ScriptSha256 ?? 'unknown'}).`
+            : `b1_decouple.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'}).`,
+        });
+        continue;
+      }
+      if (dep.id === 'dep-common-source') {
+        items.push({
+          id: dep.id,
+          kind: dep.kind,
+          name: dep.name,
+          status: b1Status.sourceIntegrity.commonScriptMatched ? 'available' : 'missing',
+          detail: b1Status.sourceIntegrity.commonScriptMatched
+            ? `common.py sha256 matched (${b1Status.sourceIntegrity.commonScriptSha256 ?? 'unknown'}).`
+            : `common.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'}).`,
+        });
+        continue;
+      }
+    }
