@@ -1,6 +1,8 @@
-import { AlertTriangle, CheckCircle2, Globe, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   AdmittedPosting,
+  B1DecoupleDraft,
+  B1ServerStatus,
   ChamberId,
   ChamberRuntime,
   PostingIntakeDraft,
@@ -25,6 +27,10 @@ interface MaraViewsProps {
   onPingVoyant: () => void;
   onUpdatePostingDraft: (patch: Partial<PostingIntakeDraft>) => void;
   onAdmitPosting: () => void;
+  b1DecoupleDraft: B1DecoupleDraft;
+  b1ServerStatus: B1ServerStatus | null;
+  onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
+  onLoadB1Lineage: () => void;
 }
 
 export function MaraViews({
@@ -40,6 +46,10 @@ export function MaraViews({
   onPingVoyant,
   onUpdatePostingDraft,
   onAdmitPosting,
+  b1DecoupleDraft,
+  b1ServerStatus,
+  onUpdateB1DecoupleDraft,
+  onLoadB1Lineage,
 }: MaraViewsProps) {
   if (chamberId === 'B1') {
     const hasCompleted =
@@ -49,70 +59,242 @@ export function MaraViews({
       runtime.status === 'rejected' ||
       runtime.status === 'checkin_failed';
 
+    const b1DraftReady =
+      b1DecoupleDraft.rawPosting.trim() !== '' &&
+      b1DecoupleDraft.runId.trim() !== '' &&
+      b1DecoupleDraft.targetId.trim() !== '' &&
+      b1DecoupleDraft.requirementsTaxonomy.some(
+        (item) =>
+          item.label.trim() !== '' &&
+          (item.classification === 'HARD_REQUIREMENT' || item.classification === 'SOFT_REQUIREMENT'),
+      );
+    const b1BridgeReady = Boolean(
+      b1ServerStatus?.ok &&
+        b1ServerStatus.runtimeCompatible &&
+        b1ServerStatus.sourceIntegrity.commonScriptMatched &&
+        b1ServerStatus.sourceIntegrity.b1ScriptMatched,
+    );
+
     return (
       <div className="space-y-5">
         <div className="rounded-lg border border-slate-300 bg-white p-4 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h3 className="text-[15px] font-semibold text-slate-950">
-                Session Voyant corpus URL
+                B1 decouple intake
               </h3>
               <p className="mt-0.5 text-[13px] text-slate-700">
-                Ping the corpus before starting B1. Passage verification happens later at B4.
+                Enter the raw posting, run and target ids, and the requirements taxonomy.
+                B1 decouples the posting into tagged requirements. No Voyant corpus is used.
               </p>
             </div>
             <div className="text-[13px] font-semibold">
-              {voyant.status === 'checking' && (
-                <span className="text-blue-900">Checking corpus...</span>
-              )}
-              {voyant.status === 'reachable' && (
+              {b1ServerStatus === null ? (
+                <span className="text-slate-700">Bridge not probed yet</span>
+              ) : b1ServerStatus.ok && b1BridgeReady ? (
                 <span className="inline-flex items-center gap-1.5 text-emerald-800">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Reachable
-                  {voyant.documentCount !== null ? ` · ${voyant.documentCount} documents` : ''}
-                  {voyant.checkedAt ? ` (${voyant.checkedAt})` : ''}
+                  {b1ServerStatus.pythonVersion ?? 'Python 3.12.x'} · hashes matched
                 </span>
-              )}
-              {voyant.status === 'unreachable' && (
+              ) : (
                 <span className="inline-flex items-center gap-1.5 text-red-800">
                   <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  Unreachable — service disconnected or invalid URL
+                  Bridge unavailable — check Python 3.12.3 and source hashes
                 </span>
-              )}
-              {voyant.status === 'unverified' && (
-                <span className="text-slate-700">Not checked yet</span>
               )}
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label htmlFor="voyant-corpus-url" className="sr-only">
-              Voyant corpus URL
-            </label>
-            <div className="relative min-w-[260px] flex-1">
-              <Globe
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
-                aria-hidden="true"
-              />
-              <input
-                id="voyant-corpus-url"
-                type="url"
-                value={voyant.url}
-                onChange={(e) => onChangeVoyantUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full rounded-md border border-slate-400 bg-white py-2 pl-9 pr-3 font-mono text-[13px] text-slate-950 placeholder:text-slate-500 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={onLoadB1Lineage}
+              className="rounded-md bg-blue-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+            >
+              Use Manual-Ingress Envelope (OPERATOR_SUPPLIED_TEXT)
+            </button>
+            <p className="mt-1 text-[12px] text-slate-600">
+              Fills the raw posting from the admitted posting and marks the lineage as
+              manual-ingress (disk_id, disk_sha256, dispatch_id null).
+            </p>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            <div>
+              <label
+                htmlFor="b1-raw-posting"
+                className="block text-[13px] font-semibold text-slate-800"
+              >
+                Raw posting
+              </label>
+              <textarea
+                id="b1-raw-posting"
+                rows={4}
+                value={b1DecoupleDraft.rawPosting}
+                onChange={(e) => onUpdateB1DecoupleDraft({ rawPosting: e.target.value })}
+                placeholder="Paste or type the raw job posting text"
+                className="mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-[13px] text-slate-950 placeholder:text-slate-500 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
               />
             </div>
 
-            <button
-              type="button"
-              disabled={voyant.status === 'checking'}
-              onClick={onPingVoyant}
-              className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 whitespace-nowrap shrink-0"
-            >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              Ping corpus
-            </button>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="b1-run-id"
+                  className="block text-[13px] font-semibold text-slate-800"
+                >
+                  Run id
+                </label>
+                <input
+                  id="b1-run-id"
+                  type="text"
+                  value={b1DecoupleDraft.runId}
+                  onChange={(e) => onUpdateB1DecoupleDraft({ runId: e.target.value })}
+                  placeholder="B1-RUN-01"
+                  className="mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-[13px] text-slate-950 placeholder:text-slate-500 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="b1-target-id"
+                  className="block text-[13px] font-semibold text-slate-800"
+                >
+                  Target id
+                </label>
+                <input
+                  id="b1-target-id"
+                  type="text"
+                  value={b1DecoupleDraft.targetId}
+                  onChange={(e) => onUpdateB1DecoupleDraft({ targetId: e.target.value })}
+                  placeholder="B1-TGT-01"
+                  className="mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-[13px] text-slate-950 placeholder:text-slate-500 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="b1-candidate-id"
+                  className="block text-[13px] font-semibold text-slate-800"
+                >
+                  Candidate id (optional)
+                </label>
+                <input
+                  id="b1-candidate-id"
+                  type="text"
+                  value={b1DecoupleDraft.candidateId ?? ''}
+                  onChange={(e) =>
+                    onUpdateB1DecoupleDraft({ candidateId: e.target.value || null })
+                  }
+                  placeholder="Leave blank for null"
+                  className="mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-[13px] text-slate-950 placeholder:text-slate-500 focus:border-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-900"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="block text-[13px] font-semibold text-slate-800">
+                  Requirements taxonomy
+                </label>
+                <span className="text-[12px] text-slate-600">
+                  Lineage: {b1DecoupleDraft.lineage}
+                </span>
+              </div>
+              <div className="mt-2 space-y-2">
+                {b1DecoupleDraft.requirementsTaxonomy.map((req, idx) => (
+                  <div
+                    key={req.requirement_id || `req-${idx}`}
+                    className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-12"
+                  >
+                    <input
+                      type="text"
+                      value={req.requirement_id}
+                      onChange={(e) => {
+                        const next = [...b1DecoupleDraft.requirementsTaxonomy];
+                        next[idx] = { ...next[idx], requirement_id: e.target.value };
+                        onUpdateB1DecoupleDraft({ requirementsTaxonomy: next });
+                      }}
+                      placeholder="req-01"
+                      aria-label="Requirement id"
+                      className="rounded-md border border-slate-400 bg-white px-2 py-1.5 text-[13px] sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={req.label}
+                      onChange={(e) => {
+                        const next = [...b1DecoupleDraft.requirementsTaxonomy];
+                        next[idx] = { ...next[idx], label: e.target.value };
+                        onUpdateB1DecoupleDraft({ requirementsTaxonomy: next });
+                      }}
+                      placeholder="Requirement label"
+                      aria-label="Requirement label"
+                      className="rounded-md border border-slate-400 bg-white px-2 py-1.5 text-[13px] sm:col-span-4"
+                    />
+                    <select
+                      value={req.classification}
+                      onChange={(e) => {
+                        const next = [...b1DecoupleDraft.requirementsTaxonomy];
+                        next[idx] = {
+                          ...next[idx],
+                          classification: e.target.value as 'HARD_REQUIREMENT' | 'SOFT_REQUIREMENT',
+                        };
+                        onUpdateB1DecoupleDraft({ requirementsTaxonomy: next });
+                      }}
+                      aria-label="Classification"
+                      className="rounded-md border border-slate-400 bg-white px-2 py-1.5 text-[13px] sm:col-span-3"
+                    >
+                      <option value="HARD_REQUIREMENT">HARD_REQUIREMENT</option>
+                      <option value="SOFT_REQUIREMENT">SOFT_REQUIREMENT</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={req.wording ?? ''}
+                      onChange={(e) => {
+                        const next = [...b1DecoupleDraft.requirementsTaxonomy];
+                        next[idx] = { ...next[idx], wording: e.target.value };
+                        onUpdateB1DecoupleDraft({ requirementsTaxonomy: next });
+                      }}
+                      placeholder="Wording (optional)"
+                      aria-label="Wording"
+                      className="rounded-md border border-slate-400 bg-white px-2 py-1.5 text-[13px] sm:col-span-2"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = b1DecoupleDraft.requirementsTaxonomy.filter(
+                          (_, i) => i !== idx,
+                        );
+                        onUpdateB1DecoupleDraft({ requirementsTaxonomy: next });
+                      }}
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 sm:col-span-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const n = b1DecoupleDraft.requirementsTaxonomy.length + 1;
+                    onUpdateB1DecoupleDraft({
+                      requirementsTaxonomy: [
+                        ...b1DecoupleDraft.requirementsTaxonomy,
+                        {
+                          requirement_id: `req-${String(n).padStart(2, '0')}`,
+                          label: '',
+                          classification: 'HARD_REQUIREMENT',
+                          wording: '',
+                        },
+                      ],
+                    });
+                  }}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  Add requirement
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -285,9 +467,11 @@ export function MaraViews({
                   ? 'B1 — Not connected. Start remains disabled.'
                   : !jobAvailable
                   ? 'Awaiting posting — enter and admit a posting first.'
-                  : voyant.status === 'reachable'
-                  ? 'Posting admitted and corpus Reachable. Click Start above to run B1.'
-                  : 'Awaiting corpus check — enter and ping a reachable Voyant corpus URL to enable Start.'}
+                  : !b1DraftReady
+                  ? 'Awaiting B1 intake — enter a raw posting, run and target ids, and at least one requirement.'
+                  : !b1BridgeReady
+                  ? 'Awaiting B1 bridge — the Python bridge must report Python 3.12.3 and matched source hashes.'
+                  : 'B1 intake ready. Click Start above to run B1.'}
               </div>
             )}
           </div>
