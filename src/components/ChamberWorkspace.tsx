@@ -13,6 +13,7 @@ import {
   A3ServerStatus,
   B1DecoupleDraft,
   B1ServerStatus,
+  B2ServerStatus,
   ChamberId,
   ChamberModuleAdapter,
   FlowId,
@@ -49,9 +50,11 @@ interface ChamberWorkspaceProps {
   onA3StatusLoaded: (status: A3ServerStatus) => void;
   b1DecoupleDraft: B1DecoupleDraft;
   b1ServerStatus: B1ServerStatus | null;
+  b2ServerStatus: B2ServerStatus | null;
   onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
   onLoadB1Lineage: () => void;
   onB1StatusLoaded: (status: B1ServerStatus) => void;
+  onB2StatusLoaded: (status: B2ServerStatus) => void;
 }
 
 const INSPECTION_TABS: Array<{ id: InspectionTab; label: string }> = [
@@ -85,9 +88,11 @@ export function ChamberWorkspace({
   onA3StatusLoaded,
   b1DecoupleDraft,
   b1ServerStatus,
+  b2ServerStatus,
   onUpdateB1DecoupleDraft,
   onLoadB1Lineage,
   onB1StatusLoaded,
+  onB2StatusLoaded,
 }: ChamberWorkspaceProps) {
   const def = CHAMBER_DEFINITIONS[chamberId];
   const runtime = state.chambers[chamberId];
@@ -282,6 +287,8 @@ export function ChamberWorkspace({
                 onAdmitPosting={onAdmitPosting}
         b1DecoupleDraft={b1DecoupleDraft}
         b1ServerStatus={b1ServerStatus}
+      b1Runtime={state.chambers.B1}
+      b2ServerStatus={b2ServerStatus}
         onUpdateB1DecoupleDraft={onUpdateB1DecoupleDraft}
         onLoadB1Lineage={onLoadB1Lineage}
               />
@@ -303,6 +310,7 @@ export function ChamberWorkspace({
             adapter={adapter}
             onA3StatusLoaded={onA3StatusLoaded}
         onB1StatusLoaded={onB1StatusLoaded}
+      onB2StatusLoaded={onB2StatusLoaded}
           />
         )}
       </div>
