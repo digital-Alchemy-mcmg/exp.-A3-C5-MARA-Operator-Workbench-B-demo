@@ -24,7 +24,7 @@ import type {
 
 export interface B2TreeNodeSourceTrace {
   tag_id: string;
-  requirement_id: string;
+  source_match: boolean;
   span_start: number;
   span_end: number;
   source_excerpt: string;
@@ -43,7 +43,7 @@ export interface B2Result {
   run_id: string;
   target_id: string;
   root_role: string;
-  nodes: B2TreeNode[];
+  nodes: Record<string, B2TreeNode>;
   receipt: {
     timestamp: string;
     node_count: number;
@@ -212,6 +212,9 @@ export async function resolveB2Address(
   return (await response.json()) as unknown;
 }
 
+// B2 returns nodes as a dict keyed by node id; normalize to an array in runner order.
+const b2NodeList = (result: B2Result): B2TreeNode[] => Object.values(result.nodes);
+
 function buildB2VerificationChecks(
   data: B2ExecuteSuccessResponse,
   input: B2ExecuteInput,
@@ -235,11 +238,11 @@ function buildB2VerificationChecks(
         evidence: 'B2 execute response receipt node_count',
     label: 'Parachute node count matches the B2 receipt',
     status:
-      result.nodes.length === result.receipt.node_count ? 'pass' : 'fail',
-    observed: `${result.nodes.length} node(s); the receipt counts ${result.receipt.node_count}.`,
+      b2NodeList(result).length === result.receipt.node_count ? 'pass' : 'fail',
+    observed: `${b2NodeList(result).length} node(s); the receipt counts ${result.receipt.node_count}.`,
   });
 
-  const badAddress = result.nodes.find(
+  const badAddress = b2NodeList(result).find(
     (node) => !/^[12]\.\d+$/.test(node.address),
   );
   checks.push({
@@ -250,10 +253,10 @@ function buildB2VerificationChecks(
     status: badAddress ? 'fail' : 'pass',
     observed: badAddress
       ? `Node ${badAddress.node_id} has address ${badAddress.address}.`
-      : `${result.nodes.length} node(s) addressed.`,
+      : `${b2NodeList(result).length} node(s) addressed.`,
   });
 
-  const badPair = result.nodes.find(
+  const badPair = b2NodeList(result).find(
     (node) =>
       !(
         (node.classification === 'HARD_CORE' &&
@@ -333,7 +336,7 @@ function buildB2HumanPreview(
           ['b3_ready', String(data.b3_ready)],
           ['Sealed', String(data.sealed)],
           ['Approval scope', data.approval_scope],
-          ['Nodes', String(result.nodes.length)],
+          ['Nodes', String(b2NodeList(result).length)],
           ['Hard core (1.n)', String(result.receipt.hard_core_count)],
           ['Organizational (2.n)', String(result.receipt.organizational_count)],
           ['Frozen tree SHA-256', result.frozen_tree_sha256],
@@ -354,7 +357,7 @@ function buildB2HumanPreview(
           'Span',
           'Excerpt',
         ],
-        rows: result.nodes.map((node) => [
+        rows: b2NodeList(result).map((node) => [
           node.node_id,
           node.address,
           node.label,
@@ -366,7 +369,7 @@ function buildB2HumanPreview(
         ]),
       },
     { kind: 'text', title: 'B2 summary', text: [
-      `B2 ${data.status} — ${result.nodes.length} Parachute node(s) (${result.receipt.hard_core_count} hard core, ${result.receipt.organizational_count} organizational).`,
+      `B2 ${data.status} — ${b2NodeList(result).length} Parachute node(s) (${result.receipt.hard_core_count} hard core, ${result.receipt.organizational_count} organizational).`,
       `Frozen tree digest ${result.frozen_tree_sha256.slice(0, 16)}…`,
       'Candidate-blind: B2 read only the sealed B1 envelope and result; no raw posting text and no candidate data are carried.',
     ].join(' ') },
