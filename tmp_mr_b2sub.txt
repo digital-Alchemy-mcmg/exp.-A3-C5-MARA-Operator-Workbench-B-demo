@@ -1,0 +1,58 @@
+  } else if (chamberId === 'B2') {
+    const b1 = state.chambers.B1;
+    const b1Payload = b1.egress?.payload as {
+      b1_result?: {
+        run_id?: string;
+        receipt?: { target_source_sha256?: string };
+      };
+      b1_result_sha256?: string;
+    } | null | undefined;
+    const storeDir = b1.activeRunId ?? b1Payload?.b1_result?.run_id ?? state.b1DecoupleDraft?.runId ?? '';
+    const admittedTargetTextSha256 = b1Payload?.b1_result?.receipt?.target_source_sha256 ?? null;
+    const b1ResultSha256 = b1Payload?.b1_result_sha256 ?? null;
+    const b1Sealed = b1.status === 'approved';
+    const hasStoreDir = storeDir.trim() !== '';
+    const hasTargetSha = admittedTargetTextSha256 !== null && admittedTargetTextSha256.trim() !== '';
+
+    if (hasStoreDir && b1Sealed) {
+      source = `B1 sealed result ${storeDir}`;
+      version = storeDir;
+      payload = {
+        storeDir,
+        admittedTargetTextSha256,
+        grants: ['READ:TEMPORARY_TARGET_TAGS'],
+        b1ResultSha256,
+        b1Sealed,
+      };
+      upstreamReferences.push({
+        chamberId: 'B1',
+        label: 'B1 Decouple sealed result',
+        artifactId: b1.egress?.artifactId ?? null,
+        version: b1.approvedVersion ?? null,
+        available: b1.status === 'approved',
+      });
+    }
+
+    validationResults.push(
+      {
+        field: 'b1Approved',
+        valid: b1Sealed,
+        message: b1Sealed
+          ? 'B1 is approved and sealed.'
+          : 'B1 must be approved and sealed before B2 starts.',
+      },
+      {
+        field: 'storeDir',
+        valid: hasStoreDir,
+        message: hasStoreDir
+          ? `B1 store directory present (${storeDir}).`
+          : 'B1 store directory is missing.',
+      },
+      {
+        field: 'admittedTargetTextSha256',
+        valid: hasTargetSha,
+        message: hasTargetSha
+          ? 'Admitted target text SHA-256 present.'
+          : 'Admitted target text SHA-256 is missing.',
+      },
+    );
