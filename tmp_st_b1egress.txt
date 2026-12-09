@@ -1,0 +1,13 @@
+        {chamberId === 'B1' && hasPayload && (() => {
+          const b1Payload = egress!.payload as B1RunnerPayload;
+          return (
+            <div className="grid grid-cols-1 gap-4">
+              <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+                <h4 className="text-sm font-semibold text-slate-950">b1_result JSON</h4>
+                <pre className="mt-2.5 max-h-64 overflow-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900">
+                  {formatRawPayload(b1Payload.b1_result)}
+                </pre>
+              </div>
+            </div>
+          );
+        })()}
