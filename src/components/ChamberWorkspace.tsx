@@ -11,6 +11,8 @@ import {
 } from '../engine/workflowEngine';
 import {
   A3ServerStatus,
+  B1DecoupleDraft,
+  B1ServerStatus,
   ChamberId,
   ChamberModuleAdapter,
   FlowId,
@@ -45,6 +47,11 @@ interface ChamberWorkspaceProps {
   onUpdateScoutCriteria: (patch: Partial<ScoutSearchCriteria>) => void;
   onUpdateManualJobIngressDraft: (patch: Partial<ManualJobIngressDraft>) => void;
   onA3StatusLoaded: (status: A3ServerStatus) => void;
+  b1DecoupleDraft: B1DecoupleDraft;
+  b1ServerStatus: B1ServerStatus | null;
+  onUpdateB1DecoupleDraft: (patch: Partial<B1DecoupleDraft>) => void;
+  onLoadB1Lineage: () => void;
+  onB1StatusLoaded: (status: B1ServerStatus) => void;
 }
 
 const INSPECTION_TABS: Array<{ id: InspectionTab; label: string }> = [
@@ -76,6 +83,11 @@ export function ChamberWorkspace({
   onUpdateScoutCriteria,
   onUpdateManualJobIngressDraft,
   onA3StatusLoaded,
+  b1DecoupleDraft,
+  b1ServerStatus,
+  onUpdateB1DecoupleDraft,
+  onLoadB1Lineage,
+  onB1StatusLoaded,
 }: ChamberWorkspaceProps) {
   const def = CHAMBER_DEFINITIONS[chamberId];
   const runtime = state.chambers[chamberId];
@@ -268,6 +280,10 @@ export function ChamberWorkspace({
                 onPingVoyant={onPingVoyant}
                 onUpdatePostingDraft={onUpdatePostingDraft}
                 onAdmitPosting={onAdmitPosting}
+        b1DecoupleDraft={b1DecoupleDraft}
+        b1ServerStatus={b1ServerStatus}
+        onUpdateB1DecoupleDraft={onUpdateB1DecoupleDraft}
+        onLoadB1Lineage={onLoadB1Lineage}
               />
             )}
             {def.flow === 'C' && (
@@ -286,6 +302,7 @@ export function ChamberWorkspace({
             tab={state.activeTab}
             adapter={adapter}
             onA3StatusLoaded={onA3StatusLoaded}
+        onB1StatusLoaded={onB1StatusLoaded}
           />
         )}
       </div>
