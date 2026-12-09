@@ -310,18 +310,25 @@ const probeB1Status = () => {
     });
   };
 
-  const handleSelectEntryMode = (mode: EntryMode) => {
-    abortAllRuns();
-    setState((prev) => {
-      const fresh = createInitialState(mode);
-      return mode === 'scout' && prev.a3ServerStatus
+const handleSelectEntryMode = (mode: EntryMode) => {
+  abortAllRuns();
+  setState((prev) => {
+    const fresh = createInitialState(mode);
+    const withA3 =
+      mode === 'scout' && prev.a3ServerStatus
         ? setA3ServerStatus(fresh, prev.a3ServerStatus)
         : fresh;
-    });
-    if (mode === 'scout') {
-      probeA3Status();
-    }
-  };
+    return mode === 'supplied_job' && prev.b1ServerStatus
+      ? setB1ServerStatus(withA3, prev.b1ServerStatus)
+      : withA3;
+  });
+  if (mode === 'scout') {
+    probeA3Status();
+  }
+  if (mode === 'supplied_job') {
+    probeB1Status();
+  }
+};
 
   const handleStart = (chamberId: ChamberId) => {
     executeChamber(chamberId, false);
