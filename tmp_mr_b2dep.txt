@@ -1,0 +1,54 @@
+      if (chamberId === 'B2' && b2Status) {
+        if (dep.id === 'dep-python-runtime') {
+          const hasPy = Boolean(b2Status.pythonVersion && b2Status.pythonExecutable);
+          const isCompatible =
+            b2Status.runtimeCompatible ??
+            Boolean(b2Status.pythonVersion?.startsWith('Python 3.12.'));
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: !hasPy ? 'missing' : !isCompatible ? 'incompatible' : 'available',
+            detail: hasPy
+              ? `${b2Status.pythonVersion} (${b2Status.pythonExecutable}) · ${isCompatible ? 'Compatible with' : 'INCOMPATIBLE with'} declared ${b2Status.declaredRuntime}`
+              : `Python 3.12.x interpreter unavailable on host (${b2Status.declaredRuntime}).`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-b2-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.b2ScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.b2ScriptMatched
+              ? `b2_target_tree.py sha256 matched (${b2Status.sourceIntegrity.b2ScriptSha256 ?? 'unknown'})`
+              : `b2_target_tree.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-b1-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.b1ScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.b1ScriptMatched
+              ? `b1_decouple.py sha256 matched (${b2Status.sourceIntegrity.b1ScriptSha256 ?? 'unknown'})`
+              : `b1_decouple.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+        if (dep.id === 'dep-common-source') {
+          items.push({
+            id: dep.id,
+            kind: dep.kind,
+            name: dep.name,
+            status: b2Status.sourceIntegrity.commonScriptMatched ? 'available' : 'missing',
+            detail: b2Status.sourceIntegrity.commonScriptMatched
+              ? `common.py sha256 matched (${b2Status.sourceIntegrity.commonScriptSha256 ?? 'unknown'})`
+              : `common.py sha256 mismatch (expected ${dep.requiredVersion ?? 'unknown'})`,
+          });
+          continue;
+        }
+      }
