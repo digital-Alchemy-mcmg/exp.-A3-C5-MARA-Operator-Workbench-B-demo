@@ -1,0 +1,42 @@
+        {chamberId === 'B1' && (() => {
+          const b1Payload = (runtime.egress?.payload ?? null) as B1RunnerPayload | null;
+          return (
+            <div className="rounded-lg border border-slate-300 bg-white p-5 shadow-xs">
+              <h4 className="text-sm font-semibold text-slate-950">
+                Python B1 Execution Identifiers
+              </h4>
+              <dl className="mt-3 space-y-2 text-[13px]">
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">run_id</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.run_id ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">target_id</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result?.target_id ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">b1_result_sha256</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.b1_result_sha256 ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-slate-200 pb-1.5">
+                  <dt className="font-medium text-slate-700">status</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.status ?? 'Unavailable'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="font-medium text-slate-700">approval_scope</dt>
+                  <dd className="font-mono text-slate-950">
+                    {b1Payload?.approval_scope ?? 'Unavailable'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          );
+        })()}
