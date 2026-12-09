@@ -208,6 +208,31 @@ export interface B1ServerStatus {
   storeState?: unknown;
 }
 
+export interface B2ServerStatus {
+  ok: boolean;
+  modulePresent: boolean;
+  pythonExecutable: string | null;
+  pythonVersion: string | null;
+  runtimeCompatible?: boolean;
+  runtimeError?: string;
+  declaredRuntime: string;
+  sourceIntegrity: {
+    commonScriptPath?: string;
+    commonScriptSha256: string;
+    commonScriptMatched: boolean;
+    b1ScriptPath?: string;
+    b1ScriptSha256: string;
+    b1ScriptMatched: boolean;
+    b2ScriptPath?: string;
+    b2ScriptSha256: string;
+    b2ScriptMatched: boolean;
+  };
+  upstreamChambers: { B1: string };
+  downstreamChamber: { B3: string };
+  storeState?: unknown;
+  b1StoreState?: unknown;
+}
+
 export interface ChamberRuntime {
   id: ChamberId;
   status: ChamberStatus;
@@ -291,6 +316,7 @@ export interface WorkflowState {
   a3ServerStatus: A3ServerStatus | null;
   b1DecoupleDraft: B1DecoupleDraft;
   b1ServerStatus: B1ServerStatus | null;
+  b2ServerStatus: B2ServerStatus | null;
   voyant: VoyantSessionState;
   disapproveDraft: string;
   isDisapproveOpen: boolean;
