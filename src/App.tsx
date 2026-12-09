@@ -28,6 +28,7 @@ import {
   selectFlow,
   setA3ServerStatus,
   setB1ServerStatus,
+  setB2ServerStatus,
   setInspectionTab,
   setVoyantUrl,
   submitDisapproveReason,
@@ -42,6 +43,7 @@ import {
   A3ServerStatus,
   B1DecoupleDraft,
   B1ServerStatus,
+  B2ServerStatus,
   ChamberExecutionCallbacks,
   ChamberExecutionHandle,
   ChamberId,
@@ -197,10 +199,76 @@ const probeB1Status = () => {
       );
     });
 };
+  const probeB2Status = () => {
+    fetch('/api/chambers/b2/status')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data || typeof data !== 'object') {
+          return;
+        }
+        const d = data as Partial<B2ServerStatus> & { ok?: boolean };
+        setState((prev) =>
+          setB2ServerStatus(prev, {
+            ok: d.ok ?? false,
+            modulePresent: d.modulePresent ?? false,
+            pythonExecutable: d.pythonExecutable ?? null,
+            pythonVersion: d.pythonVersion ?? null,
+            runtimeCompatible: d.runtimeCompatible ?? false,
+            declaredRuntime: d.declaredRuntime ?? 'Python 3.12.x',
+            sourceIntegrity: {
+              commonScriptPath: d.sourceIntegrity?.commonScriptPath,
+              commonScriptSha256: d.sourceIntegrity?.commonScriptSha256 ?? null,
+              commonScriptMatched: d.sourceIntegrity?.commonScriptMatched ?? false,
+              b1ScriptPath: d.sourceIntegrity?.b1ScriptPath,
+              b1ScriptSha256: d.sourceIntegrity?.b1ScriptSha256 ?? null,
+              b1ScriptMatched: d.sourceIntegrity?.b1ScriptMatched ?? false,
+              b2ScriptPath: d.sourceIntegrity?.b2ScriptPath,
+              b2ScriptSha256: d.sourceIntegrity?.b2ScriptSha256 ?? null,
+              b2ScriptMatched: d.sourceIntegrity?.b2ScriptMatched ?? false,
+            },
+            upstreamChambers: {
+              B1: d.upstreamChambers?.B1 ?? 'Disconnected (Manual Ingress)',
+            },
+            downstreamChamber: {
+              B3: d.downstreamChamber?.B3 ?? 'Not connected',
+            },
+            storeState: d.storeState,
+            b1StoreState: d.b1StoreState,
+          }),
+        );
+      })
+      .catch(() => {
+        setState((prev) =>
+          setB2ServerStatus(prev, {
+            ok: false,
+            modulePresent: false,
+            pythonExecutable: null,
+            pythonVersion: null,
+            runtimeCompatible: false,
+            declaredRuntime: 'Python 3.12.x',
+            sourceIntegrity: {
+              commonScriptSha256: null,
+              commonScriptMatched: false,
+              b1ScriptSha256: null,
+              b1ScriptMatched: false,
+              b2ScriptSha256: null,
+              b2ScriptMatched: false,
+            },
+            upstreamChambers: {
+              B1: 'Disconnected (Manual Ingress)',
+            },
+            downstreamChamber: {
+              B3: 'Not connected',
+            },
+          }),
+        );
+      });
+  };
 
   useEffect(() => {
     probeA3Status();
   probeB1Status();
+    probeB2Status();
     return () => {
       abortAllRuns();
     };
@@ -318,15 +386,19 @@ const handleSelectEntryMode = (mode: EntryMode) => {
       mode === 'scout' && prev.a3ServerStatus
         ? setA3ServerStatus(fresh, prev.a3ServerStatus)
         : fresh;
-    return mode === 'supplied_job' && prev.b1ServerStatus
+    const withB1 = mode === 'supplied_job' && prev.b1ServerStatus
       ? setB1ServerStatus(withA3, prev.b1ServerStatus)
       : withA3;
+    return mode === 'supplied_job' && prev.b2ServerStatus
+      ? setB2ServerStatus(withB1, prev.b2ServerStatus)
+      : withB1;
   });
   if (mode === 'scout') {
     probeA3Status();
   }
   if (mode === 'supplied_job') {
     probeB1Status();
+    probeB2Status();
   }
 };
 
@@ -587,6 +659,9 @@ const handleLoadB1Lineage = () => {
 const handleB1StatusLoaded = (status: B1ServerStatus) => {
   setState((prev) => setB1ServerStatus(prev, status));
 };
+  const handleB2StatusLoaded = (status: B2ServerStatus) => {
+    setState((prev) => setB2ServerStatus(prev, status));
+  };
 
   const activeChamberId = getActiveChamberId(state);
   const activeRuntime = state.chambers[activeChamberId];
@@ -629,9 +704,11 @@ const handleB1StatusLoaded = (status: B1ServerStatus) => {
           onA3StatusLoaded={handleA3StatusLoaded}
   b1DecoupleDraft={state.b1DecoupleDraft}
   b1ServerStatus={state.b1ServerStatus}
+      b2ServerStatus={state.b2ServerStatus}
         onUpdateB1DecoupleDraft={handleUpdateB1DecoupleDraft}
         onLoadB1Lineage={handleLoadB1Lineage}
         onB1StatusLoaded={handleB1StatusLoaded}
+      onB2StatusLoaded={handleB2StatusLoaded}
         />
       </main>
     </div>

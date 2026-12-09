@@ -218,13 +218,13 @@ export interface B2ServerStatus {
   declaredRuntime: string;
   sourceIntegrity: {
     commonScriptPath?: string;
-    commonScriptSha256: string;
+    commonScriptSha256: string | null;
     commonScriptMatched: boolean;
     b1ScriptPath?: string;
-    b1ScriptSha256: string;
+    b1ScriptSha256: string | null;
     b1ScriptMatched: boolean;
     b2ScriptPath?: string;
-    b2ScriptSha256: string;
+    b2ScriptSha256: string | null;
     b2ScriptMatched: boolean;
   };
   upstreamChambers: { B1: string };
