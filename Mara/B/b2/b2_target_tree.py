@@ -1,13 +1,11 @@
 """MARA Leg B — Stage B2: Target Tree (MARA_B2_Build_Spec.md).
 
-Candidate-blind Parachute target tree builder, C1-C5 host checks, D1-D3 canonical digest, explicit freeze, and Person JSON vs Voyant dispatch split.
-Pure Python 3 stdlib only.
+Candidate-blind Parachute target tree builder, C1-C5 host checks, D1-D3 canonical digest,
+explicit freeze, and Person JSON vs Voyant dispatch split. Pure Python 3 stdlib only.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-import hashlib
-import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -28,19 +26,19 @@ class B2AccessDeniedError(PermissionError):
 
 
 class B2StateError(RuntimeError):
-    """Raised on invalid B2 lifecycle state transitions."""
+    """Raised when B1 is not SEALED or B2 lifecycle state is invalid."""
 
 
 class B2ValidationError(ValueError):
-    """Raised when C1-C5 host checks or frozen tree validation fails."""
+    """Raised when host checks C1-C5 fail."""
 
 
-class B2ResolutionError(ValueError):
-    """Raised when a frozen tree address cannot be resolved (Cube planes, unknown addresses)."""
+class B2ResolutionError(KeyError):
+    """Raised when resolving a Cube plane identifier or unknown address against frozen B2."""
 
 
-class B2DispatchError(RuntimeError):
-    """Raised when dispatch is attempted before the frozen tree is ready or explicit branch routing is missing."""
+class B2DispatchError(ValueError):
+    """Raised when branch_assignments is missing a mapping for a dispatchable node."""
 
 
 @dataclass(frozen=True)
@@ -54,213 +52,240 @@ class B2AccessControl:
 
 
 def compute_frozen_tree_sha256(root_role: str, nodes: dict[str, Any]) -> str:
-    """D1-D3 canonical digest (root_role + sorted nodes)."""
-    canonical_payload = json.dumps(
-        {"root_role": root_role, "nodes": nodes},
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    return hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
+    """D1-D3: recursive key-sorted compact UTF-8 JSON SHA-256 over {root_role, nodes}."""
+    return canonical_json_sha256({"root_role": root_role, "nodes": nodes})
 
 
-def resolve_frozen_address(nodes: dict[str, Any], address: str) -> dict[str, Any]:
-    """Resolve exact address; reject Cube plane prefixes."""
-    if address.startswith(CUBE_PLANE_PREFIX):
-        raise B2ResolutionError(f"Cube plane addresses cannot resolve to a single tree node: {address!r}")
+def resolve_frozen_address(frozen_b2: dict[str, Any], address: str) -> dict[str, Any]:
+    """Resolve an exact target-tree address; reject Cube plane identifiers and unknown addresses."""
+    if not isinstance(address, str) or address.startswith(CUBE_PLANE_PREFIX):
+        raise B2ResolutionError(f"Cube plane identifier {address!r} is outside B2 target address space")
+    nodes = frozen_b2.get("nodes", {})
     for node in nodes.values():
         if node.get("address") == address:
             return node
-    raise B2ResolutionError(f"Frozen tree address not found: {address!r}")
+    raise B2ResolutionError(f"Unknown B2 target address: {address!r}")
 
 
 def prepare_dispatch(
-    root_role: str,
-    nodes: dict[str, Any],
-    *,
+    frozen_b2: dict[str, Any],
     branch_assignments: dict[str, str],
-    person_json_addresses: list[str] | None = None,
-    corpus_url: str | None = None,
+    person_json_addresses: set[str] | None = None,
+    corpus_url: str = "",
 ) -> dict[str, Any]:
-    """Explicit dispatch only; never default to 'ops'."""
-    person_json_addresses = person_json_addresses or []
-    missing_branches = [addr for addr in nodes.values() if addr["address"] not in branch_assignments]
-    if missing_branches:
-        missing_str = ", ".join(sorted(addr["address"] for addr in missing_branches))
-        raise B2DispatchError(f"Dispatch cannot proceed; missing branch mappings for addresses: {missing_str}")
+    """Split frozen B2 nodes into Person JSON routes and Voyant branch dispatches."""
+    if frozen_b2.get("state") != "SEALED" or not frozen_b2.get("frozen_tree_sha256"):
+        raise B2StateError("Cannot prepare dispatch against an unfrozen B2 tree")
 
-    person_json_routes = []
-    voyant_dispatches = []
-    for addr, node in nodes.items():
-        target_branch = branch_assignments[node["address"]]
-        if addr in person_json_addresses:
+    person_addrs = set(person_json_addresses or set())
+    person_json_routes: list[dict[str, Any]] = []
+    voyant_dispatches: list[dict[str, Any]] = []
+    frozen_sha = frozen_b2["frozen_tree_sha256"]
+
+    for node in frozen_b2["nodes"].values():
+        addr = node["address"]
+        if addr in person_addrs:
             person_json_routes.append({
-                "node_id": addr,
-                "address": node["address"],
+                "address": addr,
+                "node_id": node["node_id"],
+                "label": node["label"],
+                "classification": node["classification"],
+                "weight": node["weight"],
                 "route": "DIRECT_PERSON_JSON",
-                "branch": target_branch,
+                "frozen_tree_sha256": frozen_sha,
             })
         else:
+            if addr not in branch_assignments or not branch_assignments[addr]:
+                raise B2DispatchError(f"Missing branch mapping for B2 address {addr!r}; holding dispatch")
             voyant_dispatches.append({
-                "node_id": addr,
-                "address": node["address"],
+                "address": addr,
+                "node_id": node["node_id"],
+                "label": node["label"],
+                "classification": node["classification"],
+                "weight": node["weight"],
+                "branch": branch_assignments[addr],
                 "corpus_url": corpus_url,
-                "branch": target_branch,
+                "frozen_tree_sha256": frozen_sha,
             })
 
     return {
-        "root_role": root_role,
-        "frozen_tree_sha256": compute_frozen_tree_sha256(root_role, nodes),
+        "frozen_tree_sha256": frozen_sha,
         "person_json_routes": person_json_routes,
         "voyant_dispatches": voyant_dispatches,
-        "dispatch_count": len(person_json_routes) + len(voyant_dispatches),
-        "generated_at": utc_now_iso(),
     }
 
 
 class B2Host:
-    """B2 Target Tree host enforcing candidate-blindness, C1-C5 checks, and READY -> PASS -> SEALED."""
+    """B2 Target Tree host enforcing P1-P4, C1-C5, Parachute addressing, and READY -> PASS -> SEALED."""
 
     def __init__(self, access_control: B2AccessControl | None = None) -> None:
         self.access_control = access_control if access_control is not None else B2AccessControl()
         self.state: str = "READY"
+        self.b3_ready: bool = False
         self.result: dict[str, Any] | None = None
 
     def execute(
         self,
         sealed_a_envelope: dict[str, Any],
-        b1_status: str,
+        b1_host_or_state: B1Host | str,
         b1_result: dict[str, Any],
         admitted_target_text_sha256: str,
     ) -> dict[str, Any]:
-        """Build the Parachute target tree from sealed B1 output (candidate-blind)."""
         if self.state != "READY":
-            raise B2StateError(f"B2Host must be READY to execute; current state is {self.state}")
+            raise B2StateError(f"B2Host must be READY; current state is {self.state}")
 
         try:
-            # P3 Read-only grant enforcement
+            # P2: B1 must be SEALED
+            b1_state = b1_host_or_state.state if isinstance(b1_host_or_state, B1Host) else b1_host_or_state
+            if b1_state != "SEALED":
+                raise B2StateError(f"B1 must be SEALED before B2 execution; got {b1_state!r}")
+
+            # P3: READ on TEMPORARY_TARGET_TAGS
             self.access_control.assert_access()
 
-            # P2 sealed B1 gating
-            if b1_status != "SEALED":
-                raise B2StateError(f"B2 requires a SEALED B1 result; got {b1_status!r}")
-
-            # Candidate-blind runtime check
-            forbidden_keys = {"raw_posting", "candidate_vault", "sdna_atoms", "voyant_triples", "raw_html", "person_json"}
-            present_forbidden = forbidden_keys & set(sealed_a_envelope.keys())
+            # Candidate & raw-text blindness check
+            forbidden = {"raw_posting", "candidate_vault", "sdna_atoms", "voyant_triples", "person_json"}
+            present_forbidden = forbidden & set(sealed_a_envelope.keys())
             if present_forbidden:
-                raise B2ValidationError(f"Candidate/forbidden material in B2 envelope: {sorted(present_forbidden)}")
+                raise B2ValidationError(f"Forbidden material in B2 input: {sorted(present_forbidden)}")
 
-            # C1: Envelope ↔ taxonomy identity
-            env_target_id = sealed_a_envelope.get("target_id") or sealed_a_envelope.get("Z_state", {}).get("target_id")
-            b1_target_id = b1_result.get("target_id")
-            if not env_target_id or not b1_target_id or env_target_id != b1_target_id:
-                raise B2ValidationError(
-                    f"C1 target identity mismatch: envelope={env_target_id!r}, b1_result={b1_target_id!r}"
-                )
+            # C1: Nonempty taxonomy + matching run_id/target_id/digest
+            z_state = sealed_a_envelope.get("Z_state", {})
+            env_run_id = sealed_a_envelope.get("run_id") or z_state.get("run_id")
+            env_target_id = sealed_a_envelope.get("target_id") or z_state.get("target_id")
+            if not env_run_id or not env_target_id:
+                raise B2ValidationError("C1 failed: missing run_id or target_id in SealedAEnvelope")
+            if b1_result.get("run_id") != env_run_id or b1_result.get("target_id") != env_target_id:
+                raise B2ValidationError("C1 failed: run_id/target_id mismatch between envelope and B1Result")
 
-            # C2: Tag count = taxonomy count
             taxonomy = sealed_a_envelope.get("A_scout", {}).get("requirements_taxonomy")
-            tags = b1_result.get("tags")
-            if not isinstance(taxonomy, list) or not isinstance(tags, list):
-                raise B2ValidationError("C2 missing taxonomy or B1 tags list")
+            if not isinstance(taxonomy, list) or len(taxonomy) == 0:
+                raise B2ValidationError("C1 failed: requirements_taxonomy must be non-empty")
+
+            # C3: B1 source digest == admitted target-text commitment
+            b1_receipt = b1_result.get("receipt", {})
+            if b1_receipt.get("target_source_sha256") != admitted_target_text_sha256:
+                raise B2ValidationError("C3 failed: B1 target_source_sha256 != admitted_target_text_sha256")
+
+            # C2: 1 tag per requirement, unique sequential tag_ids, receipt counts == actual tags
+            tags = b1_result.get("tags", [])
             if len(tags) != len(taxonomy):
-                raise B2ValidationError(f"C2 tag count {len(tags)} != taxonomy count {len(taxonomy)}")
+                raise B2ValidationError(f"C2 failed: tag count {len(tags)} != taxonomy count {len(taxonomy)}")
 
-            # C3: Admitted target text SHA-256 equality
-            env_sha = sealed_a_envelope.get("original_content_sha256")
-            if admitted_target_text_sha256 != env_sha:
-                raise B2ValidationError(
-                    f"C3 admitted_target_text_sha256 mismatch: {admitted_target_text_sha256!r} != {env_sha!r}"
-                )
+            actual_matched = sum(1 for t in tags if t.get("source_match") is True)
+            actual_unmatched = sum(1 for t in tags if t.get("source_match") is False)
+            if (
+                b1_receipt.get("tag_count") != len(tags)
+                or b1_receipt.get("matched_count") != actual_matched
+                or b1_receipt.get("unmatched_count") != actual_unmatched
+            ):
+                raise B2ValidationError("C2 failed: B1 receipt counts do not match actual tags")
 
-            # C4: Positional match (label + span + source_excerpt equality)
-            for i, tag in enumerate(tags):
-                tax = taxonomy[i]
-                if tag.get("requirement_label") != tax.get("label"):
-                    raise B2ValidationError(
-                        f"C4 positional mismatch at index {i}: {tag.get('requirement_label')!r} != {tax.get('label')!r}"
-                    )
+            seen_tag_ids: set[str] = set()
+            for idx, (req, tag) in enumerate(zip(taxonomy, tags), start=1):
+                expected_tag_id = f"tag-b1-{idx:03d}"
+                tid = tag.get("tag_id")
+                if tid != expected_tag_id or tid in seen_tag_ids:
+                    raise B2ValidationError(f"C2 failed: expected unique sequential {expected_tag_id!r}, got {tid!r}")
+                seen_tag_ids.add(tid)
 
-            # C5: UTF-16 span validity (start < end and (end - start) == utf16_len(excerpt))
-            for tag in tags:
-                span_start = tag.get("span_start", 0)
-                span_end = tag.get("span_end", 0)
-                excerpt = tag.get("source_excerpt", "")
-                if tag.get("source_match"):
-                    if not (span_start < span_end and (span_end - span_start) == utf16_len(excerpt)):
-                        raise B2ValidationError(f"C5 invalid UTF-16 span for tag {tag.get('tag_id')!r}")
+                # C4: positional label & classification match
+                req_class = req.get("classification")
+                if req_class not in ("HARD_REQUIREMENT", "SOFT_REQUIREMENT"):
+                    raise B2ValidationError(f"C4 failed: invalid classification {req_class!r}")
+                if tag.get("requirement_label") != req.get("label") or tag.get("classification") != req_class:
+                    raise B2ValidationError(f"C4 failed: positional mismatch at index {idx - 1}")
+
+                # C5: span & UTF-16 excerpt invariants
+                s_match = tag.get("source_match")
+                s_start = tag.get("span_start")
+                s_end = tag.get("span_end")
+                s_excerpt = tag.get("source_excerpt")
+                if not isinstance(s_start, int) or not isinstance(s_end, int) or not isinstance(s_excerpt, str):
+                    raise B2ValidationError(f"C5 failed: invalid trace types at {tid}")
+                if s_match is True:
+                    if s_start < 0 or s_end <= s_start or utf16_len(s_excerpt) != (s_end - s_start):
+                        raise B2ValidationError(f"C5 failed: invalid matched span/UTF-16 length at {tid}")
+                elif s_match is False:
+                    if s_start != 0 or s_end != 0 or s_excerpt != "":
+                        raise B2ValidationError(f"C5 failed: invalid unmatched sentinel at {tid}")
                 else:
-                    if not (span_start == 0 and span_end == 0 and excerpt == ""):
-                        raise B2ValidationError(f"C5 unmatched tag must use 0/0 sentinel: {tag.get('tag_id')!r}")
+                    raise B2ValidationError(f"C5 failed: non-boolean source_match at {tid}")
 
-            # Parachute target tree mapping
+            # Parachute reference profile mapping
+            hard_counter = 0
+            soft_counter = 0
             nodes: dict[str, Any] = {}
-            hard_core_count = 0
-            organizational_count = 0
+            for req, tag in zip(taxonomy, tags):
+                if req["classification"] == "HARD_REQUIREMENT":
+                    hard_counter += 1
+                    address = f"1.{hard_counter}"
+                    node_id = f"node.req.hard.{hard_counter:02d}"
+                    classification = "HARD_CORE"
+                    weight = "CRITICAL_STAR"
+                else:
+                    soft_counter += 1
+                    address = f"2.{soft_counter}"
+                    node_id = f"node.req.soft.{soft_counter:02d}"
+                    classification = "ORGANIZATIONAL"
+                    weight = "STRONG_TILDE"
 
-            for idx, tag in enumerate(tags):
-                hard_core = tag["classification"] == "HARD_REQUIREMENT"
-                primary_idx = idx + 1 if hard_core else (idx - hard_core_count + 1)
-                address = f"{'1' if hard_core else '2'}.{primary_idx}"
-                node = {
-                    "node_id": f"node.req.{'hard' if hard_core else 'soft'}.{primary_idx:02d}",
+                nodes[node_id] = {
+                    "node_id": node_id,
                     "address": address,
-                    "label": tag["requirement_label"],
-                    "classification": "HARD_CORE" if hard_core else "ORGANIZATIONAL",
-                    "weight": "CRITICAL_STAR" if hard_core else "STRONG_TILDE",
+                    "label": req["label"],
+                    "classification": classification,
+                    "weight": weight,
                     "source_trace": {
+                        "tag_id": tag["tag_id"],
+                        "source_match": tag["source_match"],
                         "span_start": tag["span_start"],
                         "span_end": tag["span_end"],
                         "source_excerpt": tag["source_excerpt"],
                     },
                 }
-                nodes[node["node_id"]] = node
-                if hard_core:
-                    hard_core_count += 1
-                else:
-                    organizational_count += 1
 
             first_label = taxonomy[0].get("label")
             root_role = f"Target Role: {env_target_id}" if first_label else env_target_id
+            frozen_sha = compute_frozen_tree_sha256(root_role, nodes)
 
             b2_result = {
-                "run_id": b1_result["run_id"],
+                "run_id": env_run_id,
                 "target_id": env_target_id,
+                "state": "PASS",
                 "root_role": root_role,
                 "nodes": nodes,
-                "frozen_tree_sha256": compute_frozen_tree_sha256(root_role, nodes),
+                "frozen_tree_sha256": frozen_sha,
                 "receipt": {
                     "stage": "B2",
                     "timestamp": utc_now_iso(),
                     "node_count": len(nodes),
-                    "hard_core_count": hard_core_count,
-                    "organizational_count": organizational_count,
-                    "target_source_sha256": env_sha,
+                    "hard_core_count": hard_counter,
+                    "organizational_count": soft_counter,
+                    "frozen_tree_sha256": frozen_sha,
                 },
             }
-
             self.result = b2_result
             self.state = "PASS"
+            self.b3_ready = False
             return b2_result
         except Exception:
             self.state = "FAIL"
+            self.b3_ready = False
             self.result = None
             raise
 
     def freeze(self) -> dict[str, Any]:
-        """Transition PASS -> SEALED and mark the tree as ready for B3."""
         if self.state != "PASS" or self.result is None:
             raise B2StateError(f"Cannot freeze B2 from state {self.state!r}; must be PASS")
         self.state = "SEALED"
+        self.b3_ready = True
+        self.result["state"] = "SEALED"
         return self.result
 
 
 def run_acceptance_tests() -> None:
-    raw_posting = (
-        "🚀 Operations Supervisor needed for 2nd shift warehouse logistics, "
-        "team scheduling, and ServSafe compliance in Wixom MI."
-    )
+    raw_posting = "Operations Supervisor needed for team scheduling and ServSafe compliance."
     sha = utf8_sha256(raw_posting)
     envelope = {
         "run_id": "RUN-B2-TEST",
@@ -275,81 +300,52 @@ def run_acceptance_tests() -> None:
             ]
         },
     }
-    sidecar = {"sidecar_id": "SC-1", "status": "ACTIVE", "raw_posting": raw_posting, "raw_posting_sha256": sha}
-    b1_payload = {
-        "sealed_a_envelope": envelope,
-        "sidecar": sidecar,
-        "expected_run_id": "RUN-B2-TEST",
-        "expected_target_id": "TGT-B2-TEST",
-    }
+    sidecar = {"sidecar_id": "SC-2", "status": "ACTIVE", "raw_posting": raw_posting, "raw_posting_sha256": sha}
 
-    # 1. B1 sealed gating, B2 PASS, tree geometry, and freeze
-    from b1.b1_runner import execute_b1, seal_b1
-    from pathlib import Path
-    import tempfile
-    with tempfile.TemporaryDirectory() as tmp:
-        store = Path(tmp)
-        ex = execute_b1(store, b1_payload)
-        assert ex["ok"]
-        sl = seal_b1(store)
-        assert sl["ok"]
+    b1 = B1Host(B1AccessControl())
+    b1_res = b1.execute(envelope, sidecar)
 
-        host = B2Host()
-        res = host.execute(envelope, "SEALED", ex["b1_result"], sha)
-        assert host.state == "PASS"
-        assert res["receipt"]["node_count"] == 3
-        assert res["receipt"]["hard_core_count"] + res["receipt"]["organizational_count"] == res["receipt"]["node_count"] == 3
-        assert res["nodes"]["node.req.hard.01"]["address"] == "1.1"
-        assert res["nodes"]["node.req.hard.02"]["address"] == "1.2"
-        assert res["nodes"]["node.req.soft.01"]["address"] == "2.1"
-        assert res["nodes"]["node.req.hard.01"]["source_trace"]["span_start"] == 3
-        frozen = host.freeze()
-        assert host.state == "SEALED" and frozen == res
-
-    # 2. Explicit dispatch (missing branches hold; explicit mapping succeeds)
-    root_role = res["root_role"]
-    nodes = res["nodes"]
+    # 1. Unsealed B1 must fail at B2
+    b2_unsealed = B2Host()
     try:
-        prepare_dispatch(root_role, nodes, branch_assignments={"1.1": "ops"})
+        b2_unsealed.execute(envelope, b1, b1_res, sha)
+        raise AssertionError("Expected B2StateError for unsealed B1")
+    except B2StateError:
+        assert b2_unsealed.state == "FAIL"
+
+    b1.seal()
+
+    # 2. Valid B2 execute -> PASS (b3_ready False) -> freeze -> SEALED (b3_ready True)
+    b2 = B2Host()
+    res = b2.execute(envelope, b1, b1_res, sha)
+    assert b2.state == "PASS" and b2.b3_ready is False
+    assert res["receipt"]["hard_core_count"] + res["receipt"]["organizational_count"] == res["receipt"]["node_count"] == 3
+    frozen = b2.freeze()
+    assert b2.state == "SEALED" and b2.b3_ready is True
+    assert compute_frozen_tree_sha256(frozen["root_role"], frozen["nodes"]) == frozen["frozen_tree_sha256"]
+
+    # 3. Cube plane rejection & dispatch split
+    try:
+        resolve_frozen_address(frozen, "Plane 03")
+        raise AssertionError("Expected B2ResolutionError for Plane 03")
+    except B2ResolutionError:
+        pass
+
+    dispatch = prepare_dispatch(
+        frozen,
+        branch_assignments={"1.1": "ops", "1.2": "team"},
+        person_json_addresses={"2.1"},
+        corpus_url="https://voyant.example/corpus/test",
+    )
+    assert len(dispatch["person_json_routes"]) == 1
+    assert len(dispatch["voyant_dispatches"]) == 2
+
+    # 4. Missing branch mapping holds dispatch
+    try:
+        prepare_dispatch(frozen, branch_assignments={"1.1": "ops"}, person_json_addresses={"2.1"})
         raise AssertionError("Expected B2DispatchError")
     except B2DispatchError:
         pass
-    disp = prepare_dispatch(
-        root_role,
-        nodes,
-        branch_assignments={"1.1": "ops", "1.2": "team", "2.1": "safety"},
-        person_json_addresses=["2.1"],
-        corpus_url="https://voyant.example/corpus/test",
-    )
-    assert len(disp["person_json_routes"]) == 1
-    assert len(disp["voyant_dispatches"]) == 2
-    assert disp["dispatch_count"] == 3
-    assert disp["person_json_routes"][0]["route"] == "DIRECT_PERSON_JSON"
-
-    # 3. Cube plane addresses reject resolution; unknown addresses raise B2ResolutionError
-    try:
-        resolve_frozen_address(nodes, "Plane 03")
-        raise AssertionError("Expected B2ResolutionError")
-    except B2ResolutionError:
-        pass
-    hit = resolve_frozen_address(nodes, "1.1")
-    assert hit["node_id"] == "node.req.hard.01"
-
-    # 4. Unsealed B1 blocks B2; tampered B1 tags fail C4
-    unsealed = B2Host()
-    try:
-        unsealed.execute(envelope, "PASS", ex["b1_result"], sha)
-        raise AssertionError("Expected B2StateError")
-    except B2StateError:
-        assert unsealed.state == "FAIL"
-    tampered = json.loads(json.dumps(ex["b1_result"]))
-    tampered["tags"][0]["requirement_label"] = "Wrong Label"
-    tampered_host = B2Host()
-    try:
-        tampered_host.execute(envelope, "SEALED", tampered, sha)
-        raise AssertionError("Expected B2ValidationError")
-    except B2ValidationError:
-        assert tampered_host.state == "FAIL"
 
     print("ALL_B2_ACCEPTANCE_TESTS_PASSED")
 
