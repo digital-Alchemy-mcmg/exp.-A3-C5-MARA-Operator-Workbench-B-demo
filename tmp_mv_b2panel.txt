@@ -1,0 +1,193 @@
+interface B2DispatchNode {
+  node_id?: string;
+  address?: string;
+  label?: string;
+  classification?: string;
+  weight?: string;
+}
+
+interface B2DispatchPrepPanelProps {
+  storeDir: string;
+  nodes: B2DispatchNode[];
+  sealed: boolean;
+  frozenTreeSha256: string | null;
+}
+
+function B2DispatchPrepPanel({ storeDir, nodes, sealed, frozenTreeSha256 }: B2DispatchPrepPanelProps) {
+  const [branchAssignments, setBranchAssignments] = useState<Record<string, string>>({});
+  const [personJsonAddresses, setPersonJsonAddresses] = useState<string[]>([]);
+  const [corpusUrl, setCorpusUrl] = useState('');
+  const [dispatchResult, setDispatchResult] = useState<unknown>(null);
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
+  const [isPreparing, setIsPreparing] = useState(false);
+  const [resolveAddress, setResolveAddress] = useState('');
+  const [resolveResult, setResolveResult] = useState<unknown>(null);
+  const [resolveError, setResolveError] = useState<string | null>(null);
+  const [isResolving, setIsResolving] = useState(false);
+
+  const togglePersonJson = (address: string) => {
+    setPersonJsonAddresses((prev) =>
+      prev.includes(address) ? prev.filter((a) => a !== address) : [...prev, address],
+    );
+  };
+
+  const handlePrepareDispatch = async () => {
+    setIsPreparing(true);
+    setDispatchError(null);
+    setDispatchResult(null);
+    try {
+      const result = await prepareB2Dispatch({
+        store_dir: storeDir,
+        branch_assignments: branchAssignments,
+        person_json_addresses: personJsonAddresses,
+        corpus_url: corpusUrl,
+      });
+      setDispatchResult(result);
+    } catch (error) {
+      setDispatchError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsPreparing(false);
+    }
+  };
+
+  const handleResolveAddress = async () => {
+    setIsResolving(true);
+    setResolveError(null);
+    setResolveResult(null);
+    try {
+      const result = await resolveB2Address({
+        store_dir: storeDir,
+        address: resolveAddress.trim(),
+      });
+      setResolveResult(result);
+    } catch (error) {
+      setResolveError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setIsResolving(false);
+    }
+  };
+
+  const dispatchStatus = (dispatchResult as { status?: string } | null)?.status;
+  const dispatchErrorType = (dispatchResult as { errorType?: string } | null)?.errorType;
+  const resolveStatus = (resolveResult as { status?: string } | null)?.status;
+  const resolveErrorType = (resolveResult as { errorType?: string } | null)?.errorType;
+
+  return (
+    <div className="rounded-lg border border-slate-300 bg-white p-4 text-sm text-slate-800 shadow-xs">
+      <p className="text-[15px] font-semibold text-slate-950">Dispatch Prep &amp; Address Check</p>
+      {frozenTreeSha256 ? <p className="mt-1">Frozen tree SHA-256: {frozenTreeSha256}</p> : null}
+      {!sealed ? (
+        <p className="mt-2 text-slate-600">
+          Dispatch Prep is locked until B2 is approved (SEALED) and b3_ready is true. Approve B2 above to unlock it.
+        </p>
+      ) : (
+        <div className="mt-3 space-y-4">
+          <div>
+            <p className="font-semibold">Branch assignments</p>
+            <p className="text-slate-600">
+              Enter one branch per Parachute node address. Leave blank to omit a node (a missing branch returns HOLD).
+            </p>
+            <div className="mt-2 space-y-2">
+              {nodes.map((node) => {
+                const address = node.address ?? '';
+                return (
+                  <div key={address} className="flex flex-wrap items-center gap-2">
+                    <label className="w-40 shrink-0" htmlFor={`b2-branch-${address}`}>
+                      {address}
+                      {node.label ? ` — ${node.label}` : ''}
+                    </label>
+                    <input
+                      id={`b2-branch-${address}`}
+                      type="text"
+                      className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1"
+                      value={branchAssignments[address] ?? ''}
+                      placeholder="Branch (e.g. ops)"
+                      onChange={(e) =>
+                        setBranchAssignments((prev) => ({ ...prev, [address]: e.target.value }))
+                      }
+                    />
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        checked={personJsonAddresses.includes(address)}
+                        onChange={() => togglePersonJson(address)}
+                      />
+                      Person JSON
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <label className="font-semibold" htmlFor="b2-corpus-url">
+              Corpus URL (optional)
+            </label>
+            <input
+              id="b2-corpus-url"
+              type="text"
+              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              value={corpusUrl}
+              placeholder="https://…"
+              onChange={(e) => setCorpusUrl(e.target.value)}
+            />
+          </div>
+          <div>
+            <button
+              type="button"
+              className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
+              disabled={isPreparing || !storeDir}
+              onClick={handlePrepareDispatch}
+            >
+              {isPreparing ? 'Preparing…' : 'Prepare Dispatch'}
+            </button>
+            {dispatchError ? <p className="mt-2 text-red-700">Dispatch failed: {dispatchError}</p> : null}
+            {dispatchResult ? (
+              <div className="mt-2">
+                <p>
+                  Dispatch status: {dispatchStatus ?? 'unknown'}
+                  {dispatchErrorType ? ` (${dispatchErrorType})` : ''}
+                </p>
+                <pre className="mt-1 max-h-64 overflow-auto rounded bg-slate-100 p-2 text-xs">
+                  {JSON.stringify(dispatchResult, null, 2)}
+                </pre>
+              </div>
+            ) : null}
+          </div>
+          <div>
+            <p className="font-semibold">Resolve Address Check</p>
+            <div className="mt-1 flex gap-2">
+              <input
+                type="text"
+                className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1"
+                value={resolveAddress}
+                placeholder="Address (e.g. 1.1)"
+                onChange={(e) => setResolveAddress(e.target.value)}
+              />
+              <button
+                type="button"
+                className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
+                disabled={isResolving || !resolveAddress.trim() || !storeDir}
+                onClick={handleResolveAddress}
+              >
+                {isResolving ? 'Resolving…' : 'Resolve'}
+              </button>
+            </div>
+            {resolveError ? <p className="mt-2 text-red-700">Resolve failed: {resolveError}</p> : null}
+            {resolveResult ? (
+              <div className="mt-2">
+                <p>
+                  Resolve status: {resolveStatus ?? 'unknown'}
+                  {resolveErrorType ? ` (${resolveErrorType})` : ''}
+                </p>
+                <pre className="mt-1 max-h-64 overflow-auto rounded bg-slate-100 p-2 text-xs">
+                  {JSON.stringify(resolveResult, null, 2)}
+                </pre>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
