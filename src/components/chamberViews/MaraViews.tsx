@@ -15,6 +15,7 @@ import {
   RunningModuleProgressCard,
 } from './ModuleOutputRenderer';
 import B2DispatchPrepPanel from './B2DispatchPrepPanel';
+import B3BindEvidencePanel from './B3BindEvidencePanel';
 
 interface MaraViewsProps {
   chamberId: ChamberId;
@@ -526,6 +527,7 @@ export function MaraViews({
         </div>
         <div className="mt-4">
           <B2DispatchPrepPanel b1Runtime={b1Runtime} b2Runtime={runtime} b2ServerStatus={b2ServerStatus} />
+        <B3BindEvidencePanel />
         </div>
         {b2HasCompleted ? (
           <div className="mt-4">

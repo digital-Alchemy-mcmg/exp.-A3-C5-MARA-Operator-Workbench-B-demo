@@ -1520,6 +1520,67 @@ app.post('/api/chambers/b2/freeze', async (req, res) => {
   res.status(200).json(outcome.parsed);
 });
 
+const B3_SCRIPT_PATH = path.join(process.cwd(), "Mara", "B", "b3", "b3_runner.py");
+const EXPECTED_B3_SHA256 = "96f61b409d23bac65476c305f4e4bf39d20a2ea637c20ee7286651e2ef029bdb";
+
+function b3ModulePresent() {
+  return fs.existsSync(B3_SCRIPT_PATH);
+}
+
+async function runB3Runner(command: string, storeDir: string, b2ResultSha256?: string) {
+  if (!b3ModulePresent()) {
+    return { ok: false, status: "FAIL", b4_ready: false, modulePresent: false, message: "B3 runner module is not present" };
+  }
+  const scriptSha = fileSha256(B3_SCRIPT_PATH);
+  if (scriptSha !== EXPECTED_B3_SHA256) {
+    return { ok: false, status: "FAIL", b4_ready: false, modulePresent: true, scriptSha256: scriptSha, message: "B3 runner integrity check failed" };
+  }
+  const runtimeProbe = await probePythonRuntime(); const python = runtimeProbe.compatible ? runtimeProbe.sysExecutable : null;
+  if (!python) {
+    return { ok: false, status: "FAIL", b4_ready: false, modulePresent: true, pythonExecutable: null, message: "Python executable not found" };
+  }
+  const args = ["--store-dir", storeDir, "--command", command];
+  if (b2ResultSha256) args.push("--b2-result-sha256", b2ResultSha256);
+  const outcome = await runPythonRunnerFile(python, B3_SCRIPT_PATH, args, null);
+  if (outcome.parsed && typeof outcome.parsed === "object") {
+    return { modulePresent: true, pythonExecutable: python, scriptSha256: scriptSha, ...outcome.parsed };
+  }
+  return { ok: false, status: "FAIL", b4_ready: false, modulePresent: true, pythonExecutable: python, message: outcome.stderr || "B3 runner produced no JSON output" };
+}
+
+app.get("/api/chambers/b3/status", async (req, res) => {
+  try {
+    const storeDir = resolveSafeBStoreDir(typeof req.query.store_dir === "string" ? req.query.store_dir : undefined);
+    const result = await runB3Runner("status", storeDir);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", b4_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/api/chambers/b3/execute", async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const storeDir = resolveSafeBStoreDir(typeof body.store_dir === "string" ? body.store_dir : undefined);
+    const b2Sha = typeof body.b2_result_sha256 === "string" ? body.b2_result_sha256 : undefined;
+    const result = await runB3Runner("execute", storeDir, b2Sha);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", b4_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/api/chambers/b3/freeze", async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const storeDir = resolveSafeBStoreDir(typeof body.store_dir === "string" ? body.store_dir : undefined);
+    const result = await runB3Runner("freeze", storeDir);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", b4_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
 app.post('/api/chambers/b2/dispatch', async (req, res) => {
   const body = (req.body ?? {}) as {
     store_dir?: unknown;

@@ -2,6 +2,7 @@ import { CHAMBER_DEFINITIONS } from '../data/workflowStructure';
 import { A3ManualSuccessResponse, a3ModuleAdapter } from '../modules/a3ModuleAdapter';
 import { b1ModuleAdapter } from '../modules/b1ModuleAdapter';
 import { b2ModuleAdapter } from '../modules/b2ModuleAdapter';
+import { b3ModuleAdapter } from '../modules/b3ModuleAdapter';
 import {
   ChamberDependencyItem,
   ChamberExecutionMode,
@@ -21,6 +22,7 @@ export const DEFAULT_MODULE_REGISTRY: ChamberModuleRegistry = {
   A3: a3ModuleAdapter,
   B1: b1ModuleAdapter,
   B2: b2ModuleAdapter,
+  B3: b3ModuleAdapter,
 };
 
 export function getChamberModuleAdapter(
