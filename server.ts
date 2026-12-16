@@ -1642,6 +1642,67 @@ app.post("/api/chambers/b4/freeze", async (req, res) => {
   }
 });
 
+const B5_SCRIPT_PATH = path.join(process.cwd(), "Mara", "B", "b5", "b5_runner.py");
+const EXPECTED_B5_SHA256 = "c0dc0fd46851027410db7e179061cfe69805cd0ee1d8b4a33928ac1a20dd2965";
+
+function b5ModulePresent() {
+  return fs.existsSync(B5_SCRIPT_PATH);
+}
+
+async function runB5Runner(command: string, storeDir: string, b4ResultSha256?: string) {
+  if (!b5ModulePresent()) {
+    return { ok: false, status: "FAIL", c_ready: false, modulePresent: false, message: "B5 runner module is not present" };
+  }
+  const scriptSha = fileSha256(B5_SCRIPT_PATH);
+  if (scriptSha !== EXPECTED_B5_SHA256) {
+    return { ok: false, status: "FAIL", c_ready: false, modulePresent: true, scriptSha256: scriptSha, message: "B5 runner integrity check failed" };
+  }
+  const runtimeProbe = await probePythonRuntime(); const python = runtimeProbe.compatible ? runtimeProbe.sysExecutable : null;
+  if (!python) {
+    return { ok: false, status: "FAIL", c_ready: false, modulePresent: true, pythonExecutable: null, message: "Python executable not found" };
+  }
+  const args = ["--store-dir", storeDir, "--command", command];
+  if (b4ResultSha256) args.push("--b4-result-sha256", b4ResultSha256);
+  const outcome = await runPythonRunnerFile(python, B5_SCRIPT_PATH, args, null);
+  if (outcome.parsed && typeof outcome.parsed === "object") {
+    return { modulePresent: true, pythonExecutable: python, scriptSha256: scriptSha, ...outcome.parsed };
+  }
+  return { ok: false, status: "FAIL", c_ready: false, modulePresent: true, pythonExecutable: python, message: outcome.stderr || "B5 runner produced no JSON output" };
+}
+
+app.get("/api/chambers/b5/status", async (req, res) => {
+  try {
+    const storeDir = resolveSafeBStoreDir(typeof req.query.store_dir === "string" ? req.query.store_dir : undefined);
+    const result = await runB5Runner("status", storeDir);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", c_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/api/chambers/b5/execute", async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const storeDir = resolveSafeBStoreDir(typeof body.store_dir === "string" ? body.store_dir : undefined);
+    const b2Sha = typeof body.b4_result_sha256 === "string" ? body.b4_result_sha256 : undefined;
+    const result = await runB5Runner("execute", storeDir, b2Sha);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", c_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/api/chambers/b5/freeze", async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const storeDir = resolveSafeBStoreDir(typeof body.store_dir === "string" ? body.store_dir : undefined);
+    const result = await runB5Runner("freeze", storeDir);
+    return res.json({ store_dir: path.basename(storeDir), ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, status: "FAIL", c_ready: false, message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
 app.post('/api/chambers/b2/dispatch', async (req, res) => {
   const body = (req.body ?? {}) as {
     store_dir?: unknown;

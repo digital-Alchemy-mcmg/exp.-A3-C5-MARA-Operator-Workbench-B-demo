@@ -4,6 +4,7 @@ import { b1ModuleAdapter } from '../modules/b1ModuleAdapter';
 import { b2ModuleAdapter } from '../modules/b2ModuleAdapter';
 import { b3ModuleAdapter } from '../modules/b3ModuleAdapter';
 import { b4ModuleAdapter } from '../modules/b4ModuleAdapter';
+import { b5ModuleAdapter } from '../modules/b5ModuleAdapter';
 import {
   ChamberDependencyItem,
   ChamberExecutionMode,
@@ -25,6 +26,7 @@ export const DEFAULT_MODULE_REGISTRY: ChamberModuleRegistry = {
   B2: b2ModuleAdapter,
   B3: b3ModuleAdapter,
   B4: b4ModuleAdapter,
+  B5: b5ModuleAdapter,
 };
 
 export function getChamberModuleAdapter(

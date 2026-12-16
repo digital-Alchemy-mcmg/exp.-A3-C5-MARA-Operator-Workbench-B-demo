@@ -17,6 +17,7 @@ import {
 import B2DispatchPrepPanel from './B2DispatchPrepPanel';
 import B3BindEvidencePanel from './B3BindEvidencePanel';
 import B4VerifyBindingsPanel from './B4VerifyBindingsPanel';
+import B5PrismSynthesisPanel from './B5PrismSynthesisPanel';
 
 interface MaraViewsProps {
   chamberId: ChamberId;
@@ -530,6 +531,7 @@ export function MaraViews({
           <B2DispatchPrepPanel b1Runtime={b1Runtime} b2Runtime={runtime} b2ServerStatus={b2ServerStatus} />
         <B3BindEvidencePanel />
         <B4VerifyBindingsPanel />
+        <B5PrismSynthesisPanel />
         </div>
         {b2HasCompleted ? (
           <div className="mt-4">
