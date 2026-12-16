@@ -3,6 +3,7 @@ import { A3ManualSuccessResponse, a3ModuleAdapter } from '../modules/a3ModuleAda
 import { b1ModuleAdapter } from '../modules/b1ModuleAdapter';
 import { b2ModuleAdapter } from '../modules/b2ModuleAdapter';
 import { b3ModuleAdapter } from '../modules/b3ModuleAdapter';
+import { b4ModuleAdapter } from '../modules/b4ModuleAdapter';
 import {
   ChamberDependencyItem,
   ChamberExecutionMode,
@@ -23,6 +24,7 @@ export const DEFAULT_MODULE_REGISTRY: ChamberModuleRegistry = {
   B1: b1ModuleAdapter,
   B2: b2ModuleAdapter,
   B3: b3ModuleAdapter,
+  B4: b4ModuleAdapter,
 };
 
 export function getChamberModuleAdapter(
